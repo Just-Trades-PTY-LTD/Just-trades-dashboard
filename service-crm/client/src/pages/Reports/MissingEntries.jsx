@@ -128,7 +128,7 @@ export default function MissingEntries({ logEntryFor, onCountChange }) {
                       AroFlo: {[j.arofloStatus, j.taskType, j.suburb].filter(Boolean).join(' · ') || '—'}
                     </div>
                   </div>
-                  <button className="btn btn-sm btn-primary" type="button" onClick={() => logEntryFor(j.jobNumber)}>
+                  <button className="btn btn-sm btn-primary" type="button" onClick={() => logEntryFor(j.jobNumber, j.firstVisitDate)}>
                     Log entry
                   </button>
                   <button className="btn btn-sm" type="button" onClick={() => setMarking(marking === j.jobNumber ? null : j.jobNumber)}>

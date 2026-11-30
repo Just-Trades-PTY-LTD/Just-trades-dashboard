@@ -15,6 +15,7 @@ export default function TechSalesPage({ sub, setSub, editing, setEditing, pendin
   const [initialJobId, setInitialJobId] = useState(null);
   // "Log entry" from Missing entries: open a new entry with this Job Number.
   const [prefillJobNumber, setPrefillJobNumber] = useState('');
+  const [prefillVisitDate, setPrefillVisitDate] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -34,6 +35,7 @@ export default function TechSalesPage({ sub, setSub, editing, setEditing, pendin
     if (pendingJump && pendingJump.target === 'tech' && pendingJump.logEntry) {
       setEditing(null, { push: false });
       setPrefillJobNumber(pendingJump.jn || '');
+      setPrefillVisitDate(pendingJump.visitDate || '');
       setSub('log', { push: false });
       clearJump();
       return;
@@ -99,7 +101,11 @@ export default function TechSalesPage({ sub, setSub, editing, setEditing, pendin
           setNotice={setNotice}
           jumpToJN={jumpToJN}
           prefillJobNumber={prefillJobNumber}
-          onPrefillUsed={() => setPrefillJobNumber('')}
+          prefillVisitDate={prefillVisitDate}
+          onPrefillUsed={() => {
+            setPrefillJobNumber('');
+            setPrefillVisitDate('');
+          }}
         />
       )}
       {sub === 'history' && (
