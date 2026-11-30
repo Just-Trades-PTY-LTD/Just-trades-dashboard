@@ -467,7 +467,13 @@ CREATE TABLE IF NOT EXISTS missing_entry_checks (
   message TEXT NOT NULL DEFAULT '',
   job_numbers INTEGER,
   aroflo_requests INTEGER,
-  incomplete INTEGER NOT NULL DEFAULT 0
+  incomplete INTEGER NOT NULL DEFAULT 0,
+  -- Weekly / monthly sweeps: which sweep this run belongs to (e.g.
+  -- 'weekly:2026-11-30', 'monthly:2026-11') and the dates it covered.
+  -- Blank for the nightly one-day check.
+  sweep TEXT NOT NULL DEFAULT '',
+  period_from TEXT NOT NULL DEFAULT '',
+  period_to TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS missing_entry_jobs (
