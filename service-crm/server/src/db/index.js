@@ -193,7 +193,20 @@ const MIGRATIONS = [
       if (!hasColumn) database.exec('ALTER TABLE sales ADD COLUMN follows_sale_id INTEGER REFERENCES sales(id)');
     },
   },
-];
+
+  {
+    // Missing entries weekly / monthly sweeps: three columns on the check log
+    // (added only if missing; every existing row gets '' = a nightly check).
+    id: 'missing_entry_checks_sweeps',
+    run(database) {
+      const have = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'missing_entry_checks'").get();
+      if (!have) return;
+      const cols = database.prepare('PRAGMA table_info(missing_entry_checks)').all().map((c) => c.name);
+      for (const c of ['sweep', 'period_from', 'period_to']) {
+        if (!cols.includes(c)) database.exec(`ALTER TABLE missing_entry_checks ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`);
+      }
+    },
+  },];
 
 // One-time data backfills — unlike MIGRATIONS above (safe to re-run forever;
 // each is either a column-existence check or a self-limiting WHERE clause),

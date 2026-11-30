@@ -133,3 +133,39 @@ test('automatic check: an AroFlo failure is recorded and retried later, never cr
     server.close();
   }
 });
+
+test('sweeps: weekly every Monday from 5:30 am, monthly on the 1st from 6:00 am a week at a time; 1 Dec sweeps all of November', async () => {
+  const server = await startTestServer();
+  const fake = fakeAroflo();
+  try {
+    const { sweepChunksDue, recentChecks } = await import('../src/services/missingEntriesAuto.js');
+    await server.login();
+    ok(await server.request('POST', '/settings/technicians', { name: 'Tylor' }));
+    dbRun("UPDATE app_settings SET value = '2026-11-30' WHERE key = 'missing_entries_auto_start'");
+    const at = (iso) => sweepChunksDue(new Date(iso)).map((c) => `${c.sweep} ${c.from}..${c.to}`);
+    // Tue 1 Dec 2026, 05:59 and 06:30 Adelaide.
+    assert.deepEqual(at('2026-11-30T19:29:00Z'), [], 'before 6:00 am on the 1st: no monthly sweep yet');
+    assert.deepEqual(at('2026-11-30T20:00:00Z'), [
+      'monthly:2026-11 2026-11-01..2026-11-07',
+      'monthly:2026-11 2026-11-08..2026-11-14',
+      'monthly:2026-11 2026-11-15..2026-11-21',
+      'monthly:2026-11 2026-11-22..2026-11-28',
+      'monthly:2026-11 2026-11-29..2026-11-30',
+    ], 'November, a week at a time (the week of 23–29 Nov ended before the start date, so no weekly sweep)');
+    // Mon 7 Dec 2026, 05:00 and 05:35 Adelaide.
+    assert.ok(!at('2026-12-06T18:30:00Z').some((x) => x.startsWith('weekly:')), 'before 5:30 am Monday: no weekly sweep yet');
+    assert.ok(at('2026-12-06T19:05:00Z').includes('weekly:2026-11-30 2026-11-30..2026-12-06'));
+
+    const results = await runDueChecks(new Date('2026-11-30T20:00:00Z'));
+    assert.deepEqual(results.map((r) => r.sweep || 'nightly'), ['nightly', 'monthly:2026-11', 'monthly:2026-11', 'monthly:2026-11', 'monthly:2026-11', 'monthly:2026-11']);
+    assert.ok(results.every((r) => r.ok));
+    assert.deepEqual(await runDueChecks(new Date('2026-11-30T20:10:00Z')), [], 'each sweep runs once');
+    const stored = dbAll('SELECT job_number FROM missing_entry_jobs ORDER BY job_number').map((r) => r.job_number);
+    assert.deepEqual(stored, ['7001', '7002', '7003'], 'the November sweep found the jobs from 24–25 Nov, once each');
+    assert.ok(fake.methods.every((m) => m === 'GET'));
+    assert.equal(recentChecks(1)[0].label, 'Monthly sweep November (29 Nov–30 Nov)');
+  } finally {
+    fake.restore();
+    server.close();
+  }
+});
