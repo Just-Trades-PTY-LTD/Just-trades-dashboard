@@ -451,3 +451,49 @@ CREATE TABLE IF NOT EXISTS settings_activity (
   changed_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_settings_activity_changed_at ON settings_activity(changed_at);
+
+-- Missing entries check (automatic, Admin only). Each overnight run reads
+-- AroFlo (GET only) for one visit day; the Job Numbers it found with labour
+-- by an active CRM technician are kept here, one row per Job Number however
+-- many visits it had. Whether a Job Number is still missing is worked out
+-- live against the CRM, so a flag clears as soon as it's entered.
+CREATE TABLE IF NOT EXISTS missing_entry_checks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  check_date TEXT NOT NULL,
+  run_type TEXT NOT NULL DEFAULT 'automatic',
+  started_at TEXT NOT NULL DEFAULT (datetime('now')),
+  finished_at TEXT,
+  status TEXT NOT NULL DEFAULT 'running',
+  message TEXT NOT NULL DEFAULT '',
+  job_numbers INTEGER,
+  aroflo_requests INTEGER,
+  incomplete INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS missing_entry_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_number TEXT NOT NULL UNIQUE,
+  first_visit_date TEXT NOT NULL,
+  last_visit_date TEXT NOT NULL,
+  technicians TEXT NOT NULL DEFAULT '',
+  aroflo_status TEXT NOT NULL DEFAULT '',
+  task_type TEXT NOT NULL DEFAULT '',
+  suburb TEXT NOT NULL DEFAULT '',
+  found_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- "Not Required" (Admin only, optional note). Reopening keeps the row and
+-- records who reopened it, so the full history stays.
+CREATE TABLE IF NOT EXISTS missing_entry_reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_number TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  marked_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  marked_by_name TEXT NOT NULL DEFAULT '',
+  marked_at TEXT NOT NULL DEFAULT (datetime('now')),
+  reopened_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  reopened_by_name TEXT,
+  reopened_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS missing_entry_reviews_open ON missing_entry_reviews (job_number) WHERE reopened_at IS NULL;

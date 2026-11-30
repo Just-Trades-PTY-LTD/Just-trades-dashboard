@@ -13,6 +13,7 @@ import TechnicianApp from './pages/Me/TechnicianApp.jsx';
 import logo from './assets/logo.png';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import NewVersionNotice from './components/NewVersionNotice.jsx';
+import MissingEntriesBadge from './components/MissingEntriesBadge.jsx';
 
 const BASE_TABS = [
   ['home', 'Home'],
@@ -35,6 +36,9 @@ export default function App() {
   if (user.role === 'technician') return <TechnicianApp user={user} logout={logout} />;
 
   const isAdmin = user.role === 'admin';
+  // Bumped by the Missing entries page so the tab badge refreshes (stored on nav, so no extra hook before the early returns above).
+  const missingCountKey = nav.missingCountKey || 0;
+  const bumpMissingCount = () => updateNav((prev) => ({ ...prev, missingCountKey: (prev.missingCountKey || 0) + 1 }), { push: false });
   // Settings holds only admin-only tools (staff accounts, lists/config,
   // backup/restore, activity history) — never shown to a staff user, and the
   // backend enforces the same boundary independently of this tab existing.
@@ -59,6 +63,14 @@ export default function App() {
   // so it can only ever open the one specific job it's linked to.
   function jumpToJobId(target, jobId) {
     updateNav((prev) => ({ ...prev, module: target, pendingJump: { target, jobId } }));
+  }
+  // Missing entries (Admin): open the list, or Log an entry with the Job
+  // Number already filled in.
+  function openMissingEntries() {
+    updateNav((prev) => ({ ...prev, module: 'reports', reports: { ...prev.reports, sub: 'missing' } }));
+  }
+  function logEntryFor(jn) {
+    updateNav((prev) => ({ ...prev, module: 'tech', pendingJump: { target: 'tech', jn, logEntry: true } }));
   }
   function clearJump() {
     updateNav((prev) => ({ ...prev, pendingJump: null }), { push: false });
@@ -114,12 +126,13 @@ export default function App() {
           {tabs.map(([id, label]) => (
             <button key={id} className={`tab ${activeModule === id ? 'active' : ''}`} onClick={() => setModule(id)} type="button">
               {label}
+              {id === 'reports' && isAdmin && <MissingEntriesBadge refreshKey={missingCountKey} />}
             </button>
           ))}
         </div>
 
         <ErrorBoundary key={activeModule} screen={activeModule}>
-        {activeModule === 'home' && <Home setModule={setModule} isAdmin={isAdmin} />}
+        {activeModule === 'home' && <Home setModule={setModule} isAdmin={isAdmin} openMissingEntries={openMissingEntries} />}
         {activeModule === 'calls' && (
           <CallsPage
             sub={nav.calls.sub}
@@ -161,6 +174,8 @@ export default function App() {
             setReviewsDrilldown={setReportsReviewsDrilldown}
             jumpToJN={jumpToJN}
             jumpToJobId={jumpToJobId}
+            logEntryFor={logEntryFor}
+            onMissingCountChange={bumpMissingCount}
           />
         )}
         {activeModule === 'settings' && isAdmin && <SettingsPage sub={nav.settings.sub} setSub={setSettingsSub} isAdmin={isAdmin} />}

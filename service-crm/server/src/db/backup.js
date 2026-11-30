@@ -27,7 +27,8 @@ export const BACKUP_TABLES = [
 // restoring a backup made before they were included keeps current values.
 // settings_activity: Settings & accounts Activity history — kept (not
 // cleared) when restoring an older backup that doesn't have it.
-export const OPTIONAL_BACKUP_TABLES = ['app_settings', 'settings_activity'];
+// missing_entry_*: the Missing entries check's saved results and Not Required reviews.
+export const OPTIONAL_BACKUP_TABLES = ['app_settings', 'settings_activity', 'missing_entry_checks', 'missing_entry_jobs', 'missing_entry_reviews'];
 
 export function buildBackupPayload() {
   const backup = { exportedAt: new Date().toISOString(), tables: {} };

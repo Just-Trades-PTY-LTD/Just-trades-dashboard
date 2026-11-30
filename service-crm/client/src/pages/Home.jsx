@@ -1,8 +1,21 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 
-export default function Home({ setModule, isAdmin }) {
+export default function Home({ setModule, isAdmin, openMissingEntries }) {
   const [counts, setCounts] = useState({ calls: null, jobs: null, activeFollowUps: null, reviews: null });
+  // Missing entries (Admin only): AroFlo Job Numbers not in the CRM.
+  const [missing, setMissing] = useState(null);
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    let alive = true;
+    api.missingEntries
+      .count()
+      .then((r) => alive && setMissing(r.count))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [isAdmin]);
 
   useEffect(() => {
     let alive = true;
@@ -64,6 +77,17 @@ export default function Home({ setModule, isAdmin }) {
 
   return (
     <div className="grid-cards">
+      {isAdmin && missing > 0 && (
+        <div className="home-card" onClick={openMissingEntries} data-testid="home-missing-entries" style={{ borderColor: 'var(--alert)' }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--alert)', marginBottom: 6 }}>Missing entries</div>
+          <div style={{ fontSize: 13, color: 'var(--ink-muted)', marginBottom: 10 }}>
+            AroFlo jobs technicians worked on that aren't in the CRM yet (checked every morning).
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--alert)' }}>
+            {missing} Job Number{missing === 1 ? '' : 's'} to review
+          </div>
+        </div>
+      )}
       {cards.map((c) => (
         <div key={c.id} className="home-card" onClick={() => setModule(c.id)}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--accent-dark)', marginBottom: 6 }}>{c.title}</div>
