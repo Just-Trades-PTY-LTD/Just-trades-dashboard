@@ -184,6 +184,13 @@ export const api = {
   dataHealth: {
     run: () => request('GET', '/data-health'),
   },
+  // Missing entries (automatic overnight AroFlo check) — Admin only.
+  missingEntries: {
+    list: () => request('GET', '/missing-entries'),
+    count: () => request('GET', '/missing-entries/count'),
+    notRequired: (jobNumber, note) => request('POST', '/missing-entries/not-required', { jobNumber, note }),
+    reopen: (jobNumber) => request('POST', '/missing-entries/reopen', { jobNumber }),
+  },
   arofloTest: {
     lookup: (jn) => request('GET', `/aroflo-test/lookup${qs({ jn })}`),
     missingEntries: (from, to) => request('GET', `/aroflo-test/missing-entries${qs({ from, to })}`),

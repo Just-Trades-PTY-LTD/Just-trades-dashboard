@@ -27,6 +27,7 @@ import { createArofloTestRouter } from './routes/arofloTest.js';
 import { createMeRouter } from './routes/me.js';
 import { createArofloLookupRouter } from './routes/arofloLookup.js';
 import { createNeedsAttentionRouter } from './routes/needsAttention.js';
+import { createMissingEntriesRouter } from './routes/missingEntries.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
@@ -145,6 +146,7 @@ export function createApp({ dbPath, allowFreshInit } = {}) {
   app.use('/api/reviews', createReviewsRouter());
   app.use('/api/aroflo-test', createArofloTestRouter());
   app.use('/api/aroflo', createArofloLookupRouter());
+  app.use('/api/missing-entries', createMissingEntriesRouter());
   app.use('/api/me', createMeRouter());
   app.use('/api/needs-attention', createNeedsAttentionRouter());
 

@@ -204,6 +204,16 @@ const MIGRATIONS = [
 // shipped, for the same reason as MIGRATIONS above.
 const ONE_TIME_MIGRATIONS = [
   {
+    // Missing entries check: automatic checking starts from the day this is
+    // first deployed (decided 30 Nov 2026 — no back-check). Writes one
+    // app_settings row; never a record.
+    id: 'missing_entries_auto_start_date',
+    run(database) {
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Adelaide' });
+      database.prepare("INSERT INTO app_settings (key, value) VALUES ('missing_entries_auto_start', ?) ON CONFLICT(key) DO NOTHING").run(today);
+    },
+  },
+  {
     // Adds the 8 newer Knockback reasons ONCE, to a database that had only
     // the original 5. It used to run on every boot and re-added any of the 8
     // that staff had since removed in Settings (it happened on 15–17 Nov), so

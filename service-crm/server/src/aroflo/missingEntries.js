@@ -107,23 +107,11 @@ function evaluateProbe(res, kind, from, to) {
   };
 }
 
-export async function runMissingEntriesTest({ from, to }) {
-  const started = Date.now();
-  const bu = (await listBusinessUnits())[0];
-  if (!bu) return { error: 'No AroFlo business unit found.' };
-
-  // 1. Date filters AroFlo might honour.
-  const filterTests = [];
-  const { calls: filterCalls } = await countArofloCalls(async () => {
-    for (const [path, params, label, kind] of dateFilterCandidates(bu.id, from, to)) {
-      // eslint-disable-next-line no-await-in-loop
-      const res = await probeListing(path, params, label);
-      filterTests.push({ label, ...evaluateProbe(res, kind, from, to) });
-    }
-  });
-
-  // 2. Fallback that always works: newest jobs first, then each candidate
-  // job's labour.
+/** Reads AroFlo (GET only) for the Job Numbers that had labour logged by an
+ * active CRM technician between `from` and `to` (inclusive, Adelaide dates):
+ * newest jobs first, then each candidate job's labour. One entry per Job
+ * Number, whatever the number of visits. Never touches the CRM. */
+export async function collectLabourJobs(businessUnitId, from, to) {
   const earliestCreated = addDays(from, -LOOKBACK_DAYS);
   const tasks = [];
   let taskPages = 0;
@@ -131,7 +119,7 @@ export async function runMissingEntriesTest({ from, to }) {
   const { calls: taskCalls } = await countArofloCalls(async () => {
     for (let page = 1; page <= MAX_TASK_PAGES; page += 1) {
       // eslint-disable-next-line no-await-in-loop
-      const items = await listTasksPage(bu.id, page, TASK_FIELDS);
+      const items = await listTasksPage(businessUnitId, page, TASK_FIELDS);
       taskPages += 1;
       tasks.push(...items);
       const created = items.map((t) => day(t.timestampCreated)).filter(Boolean).sort();
@@ -193,29 +181,11 @@ export async function runMissingEntriesTest({ from, to }) {
       }
     }
   });
-
-  // 3. Compare de-duplicated Job Numbers with the CRM.
-  const accounted = crmAccountedJobNumbers();
-  const jobs = [...byJn.values()]
-    .map((j) => ({
-      ...j,
-      technicians: [...j.technicians].sort(),
-      dates: [...j.dates].sort(),
-      visits: j.dates.size,
-      accountedFor: accounted.has(norm(j.jobNumber)) ? [...accounted.get(norm(j.jobNumber))] : [],
-    }))
-    .sort((a, b) => Number(a.jobNumber) - Number(b.jobNumber) || a.jobNumber.localeCompare(b.jobNumber));
-  const missing = jobs.filter((j) => !j.accountedFor.length);
-
+  const jobs = [...byJn.values()].map((j) => ({ ...j, technicians: [...j.technicians].sort(), dates: [...j.dates].sort(), visits: j.dates.size }));
   return {
-    from,
-    to,
-    summary: { jobNumbers: jobs.length, accountedFor: jobs.length - missing.length, missing: missing.length },
     jobs,
-    unmatchedLabourNames: [...unmatchedNames.entries()].map(([name, entries]) => ({ name, entries })).sort((a, b) => b.entries - a.entries),
+    unmatchedNames,
     method: {
-      dateFilterTests: filterTests,
-      dateFilterRequests: filterCalls,
       taskPages,
       taskRequests: taskCalls,
       tasksRead: tasks.length,
@@ -225,7 +195,48 @@ export async function runMissingEntriesTest({ from, to }) {
       labourRequests: labourCalls,
       labourCapped,
       labourUnavailable,
-      totalRequests: 1 + filterCalls + taskCalls + labourCalls,
+    },
+    incomplete: pagesCapped || labourCapped || labourUnavailable > 0,
+    requests: taskCalls + labourCalls,
+  };
+}
+
+export async function runMissingEntriesTest({ from, to }) {
+  const started = Date.now();
+  const bu = (await listBusinessUnits())[0];
+  if (!bu) return { error: 'No AroFlo business unit found.' };
+
+  // 1. Date filters AroFlo might honour.
+  const filterTests = [];
+  const { calls: filterCalls } = await countArofloCalls(async () => {
+    for (const [path, params, label, kind] of dateFilterCandidates(bu.id, from, to)) {
+      // eslint-disable-next-line no-await-in-loop
+      const res = await probeListing(path, params, label);
+      filterTests.push({ label, ...evaluateProbe(res, kind, from, to) });
+    }
+  });
+
+  // 2. The approach that always works.
+  const collected = await collectLabourJobs(bu.id, from, to);
+
+  // 3. Compare de-duplicated Job Numbers with the CRM.
+  const accounted = crmAccountedJobNumbers();
+  const jobs = collected.jobs
+    .map((j) => ({ ...j, accountedFor: accounted.has(norm(j.jobNumber)) ? [...accounted.get(norm(j.jobNumber))] : [] }))
+    .sort((a, b) => Number(a.jobNumber) - Number(b.jobNumber) || a.jobNumber.localeCompare(b.jobNumber));
+  const missing = jobs.filter((j) => !j.accountedFor.length);
+
+  return {
+    from,
+    to,
+    summary: { jobNumbers: jobs.length, accountedFor: jobs.length - missing.length, missing: missing.length },
+    jobs,
+    unmatchedLabourNames: [...collected.unmatchedNames.entries()].map(([name, entries]) => ({ name, entries })).sort((a, b) => b.entries - a.entries),
+    method: {
+      dateFilterTests: filterTests,
+      dateFilterRequests: filterCalls,
+      ...collected.method,
+      totalRequests: 1 + filterCalls + collected.requests,
       seconds: Math.round((Date.now() - started) / 100) / 10,
     },
   };

@@ -265,7 +265,7 @@ function FollowOnBox({ jobNumber, source, alsoJob, confirmed, choseJob, onChoose
   );
 }
 
-export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, jumpToJN }) {
+export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, jumpToJN, prefillJobNumber, onPrefillUsed }) {
   const settings = useSettings();
   const [form, setForm] = useState(emptyForm());
   // Staff edits not yet saved (for the "new version" reload warning).
@@ -346,6 +346,18 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
   function patch(p) {
     setForm((f) => ({ ...f, ...textOnly(p) }));
   }
+
+  // "Log entry" from Missing entries: the Job Number is held here and filled
+  // in as soon as staff choose the entry type (choosing a type starts the
+  // form afresh, so it can't be typed in before then).
+  const [missingJn, setMissingJn] = useState('');
+  useEffect(() => {
+    if (prefillJobNumber && !editing) {
+      setMissingJn(prefillJobNumber);
+      onPrefillUsed?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefillJobNumber, editing]);
 
   const isNewJob = form.kind === 'new_job_no_sale' || form.kind === 'new_job_sale_made';
   const isSaleMade = form.kind === 'new_job_sale_made';
@@ -554,7 +566,10 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
     arofloSeq.current += 1;
     lookupFills.current = {};
     setArofloLoading(false);
-    setForm(emptyForm(kind));
+    // A Job Number from Missing entries goes into the first entry type chosen.
+    const heldJn = !editing && missingJn && !form.kind ? missingJn : '';
+    setForm(heldJn ? { ...emptyForm(kind), jobNumber: heldJn } : emptyForm(kind));
+    if (heldJn) setMissingJn('');
     setInvalidFields(new Set());
     setArofloResult(null);
     setPriorSuburb('');
@@ -1146,6 +1161,12 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 600 }}>{editing ? 'Update entry' : 'New entry'}</div>
       </div>
+
+      {!editing && missingJn && !form.kind && (
+        <div className="notice panel" style={{ marginBottom: 12 }} data-testid="missing-jn-notice">
+          Logging missing Job Number <strong className="mono">{missingJn}</strong> from AroFlo — choose the entry type and it will be filled in.
+        </div>
+      )}
 
       <SelectField
         label="Entry type *"

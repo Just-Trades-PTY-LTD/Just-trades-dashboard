@@ -2,7 +2,7 @@ import { SubTabs } from '../../components/Fields.jsx';
 import CallsReport from './CallsReport.jsx';
 import TechReport from './TechReport.jsx';
 import ReviewsReport from './ReviewsReport.jsx';
-import MissingEntriesTest from './MissingEntriesTest.jsx';
+import MissingEntries from './MissingEntries.jsx';
 import { useAuth } from '../../auth/AuthContext.jsx';
 
 export default function ReportsPage({
@@ -16,6 +16,8 @@ export default function ReportsPage({
   setReviewsDrilldown,
   jumpToJN,
   jumpToJobId,
+  logEntryFor,
+  onMissingCountChange,
 }) {
   // Missing entries check (AroFlo, read-only test): Admin accounts only.
   const isAdmin = useAuth().user?.role === 'admin';
@@ -28,13 +30,13 @@ export default function ReportsPage({
           ['calls', 'Calls & Contacts'],
           ['tech', 'Technician & sales'],
           ['reviews', 'Reviews'],
-          ...(isAdmin ? [['missing', 'Missing entries (AroFlo test)']] : []),
+          ...(isAdmin ? [['missing', 'Missing entries']] : []),
         ]}
       />
       {sub === 'calls' && <CallsReport jumpToJN={jumpToJN} drilldown={callsDrilldown} setDrilldown={setCallsDrilldown} />}
       {sub === 'tech' && <TechReport jumpToJN={jumpToJN} jumpToJobId={jumpToJobId} drilldown={techDrilldown} setDrilldown={setTechDrilldown} />}
       {sub === 'reviews' && <ReviewsReport drilldown={reviewsDrilldown} setDrilldown={setReviewsDrilldown} />}
-      {sub === 'missing' && isAdmin && <MissingEntriesTest />}
+      {sub === 'missing' && isAdmin && <MissingEntries logEntryFor={logEntryFor} onCountChange={onMissingCountChange} />}
     </div>
   );
 }

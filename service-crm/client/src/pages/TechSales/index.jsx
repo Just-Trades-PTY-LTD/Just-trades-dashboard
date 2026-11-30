@@ -13,6 +13,8 @@ export default function TechSalesPage({ sub, setSub, editing, setEditing, pendin
   // the embedded report drill-down's own exact-job jump, whose fixed row set
   // doesn't include the matching job row to filter locally).
   const [initialJobId, setInitialJobId] = useState(null);
+  // "Log entry" from Missing entries: open a new entry with this Job Number.
+  const [prefillJobNumber, setPrefillJobNumber] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -29,6 +31,13 @@ export default function TechSalesPage({ sub, setSub, editing, setEditing, pendin
   }, [load]);
 
   useEffect(() => {
+    if (pendingJump && pendingJump.target === 'tech' && pendingJump.logEntry) {
+      setEditing(null, { push: false });
+      setPrefillJobNumber(pendingJump.jn || '');
+      setSub('log', { push: false });
+      clearJump();
+      return;
+    }
     if (pendingJump && pendingJump.target === 'tech') {
       if (pendingJump.jobId !== undefined) setInitialJobId(pendingJump.jobId);
       else setInitialJobNumber(pendingJump.jn);
@@ -89,6 +98,8 @@ export default function TechSalesPage({ sub, setSub, editing, setEditing, pendin
           onCancelEdit={closeEdit}
           setNotice={setNotice}
           jumpToJN={jumpToJN}
+          prefillJobNumber={prefillJobNumber}
+          onPrefillUsed={() => setPrefillJobNumber('')}
         />
       )}
       {sub === 'history' && (
