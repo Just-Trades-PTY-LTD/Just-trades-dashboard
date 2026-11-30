@@ -69,8 +69,8 @@ export default function App() {
   function openMissingEntries() {
     updateNav((prev) => ({ ...prev, module: 'reports', reports: { ...prev.reports, sub: 'missing' } }));
   }
-  function logEntryFor(jn) {
-    updateNav((prev) => ({ ...prev, module: 'tech', pendingJump: { target: 'tech', jn, logEntry: true } }));
+  function logEntryFor(jn, visitDate) {
+    updateNav((prev) => ({ ...prev, module: 'tech', pendingJump: { target: 'tech', jn, visitDate: visitDate || '', logEntry: true } }));
   }
   function clearJump() {
     updateNav((prev) => ({ ...prev, pendingJump: null }), { push: false });

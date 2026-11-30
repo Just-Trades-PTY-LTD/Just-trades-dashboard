@@ -265,7 +265,7 @@ function FollowOnBox({ jobNumber, source, alsoJob, confirmed, choseJob, onChoose
   );
 }
 
-export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, jumpToJN, prefillJobNumber, onPrefillUsed }) {
+export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, jumpToJN, prefillJobNumber, prefillVisitDate, onPrefillUsed }) {
   const settings = useSettings();
   const [form, setForm] = useState(emptyForm());
   // Staff edits not yet saved (for the "new version" reload warning).
@@ -351,9 +351,12 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
   // in as soon as staff choose the entry type (choosing a type starts the
   // form afresh, so it can't be typed in before then).
   const [missingJn, setMissingJn] = useState('');
+  // The day the technician first attended (from AroFlo) — becomes the visit date.
+  const [missingDate, setMissingDate] = useState('');
   useEffect(() => {
     if (prefillJobNumber && !editing) {
       setMissingJn(prefillJobNumber);
+      setMissingDate(/^\d{4}-\d{2}-\d{2}$/.test(prefillVisitDate || '') ? prefillVisitDate : '');
       onPrefillUsed?.();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -567,9 +570,13 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
     lookupFills.current = {};
     setArofloLoading(false);
     // A Job Number from Missing entries goes into the first entry type chosen.
+    // Its visit date is the day the technician first attended, not today.
     const heldJn = !editing && missingJn && !form.kind ? missingJn : '';
-    setForm(heldJn ? { ...emptyForm(kind), jobNumber: heldJn } : emptyForm(kind));
-    if (heldJn) setMissingJn('');
+    setForm(heldJn ? { ...emptyForm(kind), jobNumber: heldJn, ...(missingDate ? { visitDate: missingDate } : {}) } : emptyForm(kind));
+    if (heldJn) {
+      setMissingJn('');
+      setMissingDate('');
+    }
     setInvalidFields(new Set());
     setArofloResult(null);
     setPriorSuburb('');
@@ -1164,7 +1171,9 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
 
       {!editing && missingJn && !form.kind && (
         <div className="notice panel" style={{ marginBottom: 12 }} data-testid="missing-jn-notice">
-          Logging missing Job Number <strong className="mono">{missingJn}</strong> from AroFlo — choose the entry type and it will be filled in.
+          Logging missing Job Number <strong className="mono">{missingJn}</strong> from AroFlo
+          {missingDate ? ` (attended ${missingDate.split('-').reverse().join('/')})` : ''} — choose the entry type and the Job Number
+          {missingDate ? ' and visit date' : ''} will be filled in.
         </div>
       )}
 
