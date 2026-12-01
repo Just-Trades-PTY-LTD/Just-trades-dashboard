@@ -1129,7 +1129,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
       } else {
         // Pending Cancellations are recorded only on their Calls & Contacts
         // call; this form only ever shows them read-only.
-        throw new Error('Pending Cancellations are recorded and changed only on their Calls & Contacts call.');
+        throw new Error('Pending Cancellations are recorded and changed only on their call in the Calls tab.');
       }
 
       let notice = res.notice || (editing ? 'Entry updated.' : 'Entry logged.');
@@ -1496,7 +1496,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
             <SuburbPicker value={form.suburb} onChange={(v) => patch({ suburb: v })} />
             {(!arofloResult?.suburb) && callLookup?.found && callLookup.suburb && form.suburb === callLookup.suburb && (
               <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-                Auto-filled from the matching Calls &amp; Contacts record for this Job Number — still editable if it needs correcting.
+                Auto-filled from the matching Calls record for this Job Number — still editable if it needs correcting.
               </div>
             )}
           </div>
@@ -1695,7 +1695,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
           />
           {isNewJob && callLookup?.found && (callLookup.tradeId === form.tradeId || callLookup.jobTypeId === form.jobTypeId) && (
             <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: -8 }}>
-              Trade/Job type auto-filled from the matching Calls &amp; Contacts record for this Job Number — still editable if it
+              Trade/Job type auto-filled from the matching Calls record for this Job Number — still editable if it
               needs correcting.
             </div>
           )}
@@ -1952,13 +1952,13 @@ function PendingCancellationReadOnly({ entry, onClose, jumpToJN }) {
     <div className="panel" style={{ padding: 22 }} data-testid="pc-readonly">
       <div style={{ fontSize: 15, fontWeight: 600 }}>Pending Cancellation (read-only)</div>
       <div className="lookup-box" style={{ marginTop: 10, border: '1px solid var(--border)', color: 'var(--ink)' }} data-testid="pc-readonly-where">
-        Pending Cancellations are recorded and changed only on their Calls &amp; Contacts call (Cancellation → Pending Cancellation).
+        Pending Cancellations are recorded and changed only on their call in the Calls tab (Cancellation → Pending Cancellation).
         {entry.linkedCall
           ? ` Its call was logged ${String(entry.linkedCall.callAt || '').replace('T', ' ')}.`
-          : ' This cancellation has no Calls & Contacts call, so it can only be viewed.'}{' '}
+          : ' This cancellation has no call in the Calls tab, so it can only be viewed.'}{' '}
         {entry.linkedCall && jumpToJN && (
           <button type="button" className="btn btn-sm" onClick={() => jumpToJN('calls', entry.jobNumber)}>
-            Open the call in Calls &amp; Contacts
+            Open the call in Calls
           </button>
         )}
       </div>

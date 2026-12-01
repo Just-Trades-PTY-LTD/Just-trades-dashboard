@@ -68,7 +68,7 @@ export default function MissingEntries({ logEntryFor, onCountChange }) {
       .catch((err) => setError(err.message));
   }, []);
   useEffect(load, [load]);
-  // After Not Required / Reopen: reload, and refresh the Reports tab badge.
+  // After Not Required / Reopen: reload, and refresh the Missing entries badges.
   const changed = () => {
     load();
     onCountChange?.();

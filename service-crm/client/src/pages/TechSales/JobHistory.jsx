@@ -779,7 +779,7 @@ export default function JobHistory({
                           </button>
                           {e.managedByCall && (
                             <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }} data-testid="pc-managed-by-call">
-                              Managed on its call in Calls &amp; Contacts
+                              Managed on its call in Calls
                             </span>
                           )}
                           {isAdmin &&

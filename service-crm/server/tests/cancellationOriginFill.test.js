@@ -79,6 +79,6 @@ test('a saved cancellation that already had a Job Number: nothing filled, differ
   assert.deepEqual([p.wanted, p.suggestions.length], [{}, 2]);
   const job = planCancellationFill({ origin: { found: true, source: 'job', job: { tradeId: 3, trade: 'Plumbing', jobTypeId: 31, jobType: 'Hot Water', suburb: 'Prospect (5082)' } }, form: blank, allowFill: true, jobNumber: '2788' });
   assert.deepEqual(job.wanted, { tradeId: 3, jobTypeId: 31, suburb: 'Prospect (5082)' });
-  assert.match(cancellationFillConfirmation(job.sourceLabel, job.wanted), /^Filled from the Technician & Sales job for JN 2788/);
+  assert.match(cancellationFillConfirmation(job.sourceLabel, job.wanted), /^Filled from the Jobs & Sales job for JN 2788/);
   assert.deepEqual(planCancellationFill({ origin: { found: false }, form: blank, allowFill: true, jobNumber: '2788' }).wanted, {});
 });

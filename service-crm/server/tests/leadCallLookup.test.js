@@ -159,6 +159,6 @@ test('New Job form message for each case', () => {
   const none = leadCallStatus(' 2572 ', { found: false, leadCall: null });
   assert.deepEqual(none, {
     tone: 'missing',
-    text: "No booked Lead call found for JN 2572. This job's Lead Source won't appear in reports until one is logged in Calls & Contacts.",
+    text: "No booked Lead call found for JN 2572. This job's Lead Source won't appear in reports until one is logged in Calls.",
   });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 
-// Count of Missing entries flags (Admin only) shown on the Reports tab.
+// Count of Missing entries flags (Admin only) shown on the Jobs & Sales tab and its Missing entries sub-tab.
 // Refreshes every 5 minutes and whenever the Missing entries page changes.
 export default function MissingEntriesBadge({ refreshKey }) {
   const [count, setCount] = useState(0);

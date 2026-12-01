@@ -163,18 +163,12 @@ a {
   color: var(--accent);
 }
 
+/* One page width for every screen, so the logo, tabs and menu stay in the
+   same place whichever page is open. */
 .app-shell {
-  max-width: 1120px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 24px 24px 64px;
-}
-
-/* Contact History / Job History show dense, many-column tables that benefit
-   from more room on a large screen — this widens just those two views
-   (applied conditionally in App.jsx) without affecting every other page's
-   comfortable reading width. */
-.app-shell--wide {
-  max-width: 1600px;
 }
 
 .app-header {
@@ -197,6 +191,44 @@ a {
   gap: 14px;
   font-size: 13.5px;
   color: var(--ink-muted);
+}
+
+/* "Your name ▾": My account, Appearance, Sign out. */
+.user-menu {
+  position: relative;
+}
+
+.user-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  min-width: 250px;
+  padding: 6px 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  color: var(--ink);
+}
+
+.user-menu-who,
+.user-menu-section {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.user-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.user-menu-item:hover {
+  background: var(--surface-2);
 }
 
 .app-tabs {

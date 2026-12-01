@@ -950,7 +950,7 @@ function CancellationOriginBox({ origin, plan, filled, jobNumber, patch }) {
   if (!origin?.found) {
     return (
       <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 4 }} data-testid="cancel-origin">
-        No Technician &amp; Sales job or booked Lead call found for JN {jobNumber} — enter Trade, Job type and Suburb yourself.
+        No Jobs &amp; Sales job or booked Lead call found for JN {jobNumber} — enter Trade, Job type and Suburb yourself.
       </div>
     );
   }

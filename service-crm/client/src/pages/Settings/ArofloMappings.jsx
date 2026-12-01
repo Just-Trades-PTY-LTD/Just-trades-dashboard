@@ -145,7 +145,7 @@ export default function ArofloMappings() {
       <div className="panel" style={{ padding: 16, marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>AroFlo task type mappings</div>
         <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', marginBottom: 12 }}>
-          Which CRM Trade / Job type an AroFlo task type means, for the AroFlo lookup on Calls &amp; Contacts and Technician &amp;
+          Which CRM Trade / Job type an AroFlo task type means, for the AroFlo lookup on Calls and Jobs &amp;
           Sales. A mapping here always overrides the exact-name match. Task types with neither are left for staff. Lookups only
           suggest values or fill blank fields on a new entry — always editable, nothing saved until staff save. Saving here never
           changes any existing call or job.

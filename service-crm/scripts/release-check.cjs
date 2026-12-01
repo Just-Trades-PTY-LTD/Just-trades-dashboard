@@ -210,7 +210,7 @@ async function main() {
       }
       return ok;
     };
-    const tab = (label) => page.locator('.app-tabs button').filter({ hasText: new RegExp(`^${label.replace(/[&]/g, '.')}$`) }).first();
+    const tab = (label) => page.locator('.app-tabs button').filter({ hasText: new RegExp(`^${label.replace(/[&]/g, '.')}(\\s*\\d+)?$`) }).first();
     const field = (label) => page.locator('.field').filter({ has: page.locator(`label:text-is("${label}")`) }).first();
 
     // 1. Every tab and sub-tab (every group of sub-tabs on the page).
@@ -293,7 +293,7 @@ async function main() {
         record(label, true, 'skipped — no suitable Job Number in this backup');
         continue;
       }
-      await tab('Technician & sales').click();
+      await tab('Jobs & Sales').click();
       await page.waitForTimeout(500);
       await page.locator('.subtabs button').filter({ hasText: 'Log an entry' }).first().click();
       await page.waitForTimeout(500);
@@ -334,7 +334,7 @@ async function main() {
     ];
     for (const [name, selects, jn] of callCases) {
       const label = `Calls & Contacts: ${name}${jn ? ` (JN ${jn})` : ''}`;
-      await tab('Calls & Contacts').click();
+      await tab('Calls').click();
       await page.waitForTimeout(500);
       await page.locator('.subtabs button').first().click();
       await page.waitForTimeout(500);
@@ -396,7 +396,7 @@ async function main() {
       return { ok: hidden, text: hidden ? '' : 'not hidden' };
     });
     await settingsStep('hidden item not offered on a new call', async () => {
-      await tab('Calls & Contacts').click();
+      await tab('Calls').click();
       await page.waitForTimeout(500);
       await page.locator('.subtabs button').first().click();
       await page.waitForTimeout(500);

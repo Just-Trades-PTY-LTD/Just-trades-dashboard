@@ -112,7 +112,7 @@ export default function ArofloLeadSources() {
       <div className="panel" style={{ padding: 16, marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>AroFlo Lead Source mappings</div>
         <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', marginBottom: 12 }}>
-          Which CRM Lead Source an AroFlo customer Lead Source value means, for the AroFlo lookup on Calls &amp; Contacts. A mapping
+          Which CRM Lead Source an AroFlo customer Lead Source value means, for the AroFlo lookup on Calls. A mapping
           here overrides the exact-name match. The call form only suggests it (&quot;Use this&quot;) — it never replaces a Lead Source staff
           chose, and nothing is saved until the call is saved. Values with no mapping stay reference only. If a customer&apos;s two AroFlo
           fields (&quot;Lead Source&quot; and &quot;Lead/Referral Source&quot;) disagree, nothing is suggested. Saving here never changes any existing call.

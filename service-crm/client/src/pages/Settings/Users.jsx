@@ -7,10 +7,10 @@ function emptyForm() {
   return { name: '', email: '', password: '', role: 'staff' };
 }
 
-// What each account type can use — shown as a key and on every account.
+// What each account type can use — shown once as a key above the accounts.
 const TYPES = {
   admin: { label: 'Admin', badge: 'badge-warn', access: 'Everything, including Settings and staff accounts.' },
-  staff: { label: 'Staff', badge: 'badge-success', access: 'Calls & Contacts, Technician & Sales, Follow-ups, Reviews and Reports. No Settings.' },
+  staff: { label: 'Staff', badge: 'badge-success', access: 'Calls, Jobs & Sales, Follow-ups, Reviews and Reports. No Settings.' },
   technician: { label: 'Technician', badge: 'badge-info', access: 'Only their own My Performance, My Reviews and My account.' },
 };
 
@@ -137,10 +137,11 @@ export default function Users() {
             )}
           </div>
           <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{plainEmail(u)}</div>
-          <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-            {(TYPES[u.accessType] || TYPES.staff).access}
-            {isTech && !u.technicianActive && <strong> Blocked while the technician record is inactive.</strong>}
-          </div>
+          {isTech && !u.technicianActive && (
+            <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+              <strong>Blocked while the technician record is inactive.</strong>
+            </div>
+          )}
           {!u.active && (
             <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{linked ? `Linked to ${u.links.text}.` : 'Not linked to any record.'}</div>
           )}
@@ -230,11 +231,6 @@ export default function Users() {
         </div>
         {message && <div className="notice panel" style={{ marginBottom: 10 }} role="status">{message}</div>}
         {error && <div className="notice error" style={{ marginBottom: 10 }}>{error}</div>}
-        {users.some((u) => u.accessType === 'technician') && (
-          <div style={{ marginBottom: 12 }}>
-            <RollbackWarning />
-          </div>
-        )}
         {groups.map(([title, list]) =>
           list.length ? (
             <div key={title} style={{ marginBottom: 12 }} data-testid={`account-group-${title}`}>
@@ -314,15 +310,6 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // Shown wherever Technician accounts exist or are being created: a CRM
 // version from before Technician access doesn't know about the link, so it
 // would treat every Technician account as an ordinary Staff account.
-function RollbackWarning() {
-  return (
-    <div className="notice error" data-testid="technician-rollback-warning" style={{ fontSize: 12.5 }}>
-      <strong>Before any CRM rollback:</strong> rolling the CRM back to a version from before Technician access existed would treat
-      every Technician account as an ordinary Staff account, with full Staff access. Before any such rollback, change every Technician
-      account back to Staff or deactivate it. A rollback is never a safe way to remove Technician access.
-    </div>
-  );
-}
 
 // Change an existing Staff account to Technician (linked to one active
 // technician record), or back to Staff. Nothing changes until Confirm; the
@@ -389,19 +376,18 @@ function TechnicianAccessDialog({ access, technicians, onCancel, onDone }) {
                     {plural(preview.counts.sales, 'sale')}, {plural(preview.counts.reviews, 'review')} credited to that technician).
                   </li>
                   <li>
-                    They will only see <strong>My Performance</strong>, <strong>My Reviews</strong> and their account — no Calls & Contacts,
-                    Technician & Sales entries, company Reports, Follow-ups, other technicians or Settings.
+                    They will only see <strong>My Performance</strong>, <strong>My Reviews</strong> and their account — no Calls,
+                    Jobs & Sales entries, company Reports, Follow-ups, other technicians or Settings.
                   </li>
                   <li>Their login, password, account and all existing records and history stay exactly as they are.</li>
                   <li>They will be signed out now and need to sign in again.</li>
                 </ul>
               )}
-              {preview && preview.blockers.length === 0 && <RollbackWarning />}
             </>
           ) : (
             <ul data-testid="technician-unlink-summary">
               <li>
-                This <strong>restores the broader Staff access</strong>: Calls & Contacts, Technician & Sales entries and history, company
+                This <strong>restores the broader Staff access</strong>: Calls, Jobs & Sales entries and history, company
                 Reports, Follow-ups and Reviews for every technician.
               </li>
               <li>It removes the link to {user.technicianName}. Their login, password, account and all records stay exactly as they are.</li>

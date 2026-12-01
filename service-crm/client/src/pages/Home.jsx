@@ -32,13 +32,13 @@ export default function Home({ setModule, isAdmin, openMissingEntries }) {
   const cards = [
     {
       id: 'calls',
-      title: 'Calls & Contacts',
+      title: 'Calls',
       desc: 'Log calls, texts, emails and other contacts — leads, quote approvals, call backs and cancellations.',
       stat: counts.calls === null ? 'Loading…' : `${counts.calls} active contacts logged`,
     },
     {
       id: 'tech',
-      title: 'Technician & sales',
+      title: 'Jobs & Sales',
       desc: 'Log technician job visits, sales, call backs and pending cancellations.',
       stat: counts.jobs === null ? 'Loading…' : `${counts.jobs} active job entries`,
     },
@@ -54,14 +54,14 @@ export default function Home({ setModule, isAdmin, openMissingEntries }) {
     {
       id: 'reviews',
       title: 'Reviews',
-      desc: 'Log new Google reviews, browse Review History, and see review performance in Reports.',
+      desc: 'Log new Google reviews, browse Review History, and see the Reviews report.',
       stat: counts.reviews === null ? 'Loading…' : `${counts.reviews} review${counts.reviews === 1 ? '' : 's'} logged`,
     },
     {
       id: 'reports',
       title: 'Reports',
       desc: 'Company, trade and technician performance — leads, sales, conversion and knock-backs.',
-      stat: 'Calls and technician reports in one place',
+      stat: 'Calls and Jobs & Sales reports',
     },
     ...(isAdmin
       ? [

@@ -98,7 +98,7 @@ export default function DataPanel() {
   async function clearTechData() {
     if (!window.confirm('Clear all technician & sales entries for everyone using this? Settings are kept.')) return;
     await api.export.clearTechData();
-    setMessage('Technician & sales data cleared.');
+    setMessage('Jobs & Sales data cleared.');
   }
 
   return (

@@ -3,8 +3,9 @@ import { api } from '../../lib/api.js';
 import { SubTabs } from '../../components/Fields.jsx';
 import LogReview from './LogReview.jsx';
 import ReviewHistory from './ReviewHistory.jsx';
+import ReviewsReport from '../Reports/ReviewsReport.jsx';
 
-export default function ReviewsPage({ sub, setSub, editing, setEditing }) {
+export default function ReviewsPage({ sub, setSub, editing, setEditing, reportDrilldown, setReportDrilldown }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNoticeState] = useState(null);
@@ -52,6 +53,7 @@ export default function ReviewsPage({ sub, setSub, editing, setEditing }) {
         tabs={[
           ['log', 'Log a review'],
           ['history', 'Review history'],
+          ['report', 'Reviews report'],
         ]}
       />
       {notice && <div className={`notice panel ${notice.isError ? 'error' : ''}`}>{notice.message}</div>}
@@ -67,6 +69,11 @@ export default function ReviewsPage({ sub, setSub, editing, setEditing }) {
         />
       )}
       {sub === 'history' && <ReviewHistory rows={rows} loading={loading} onEdit={startEdit} />}
+      {sub === 'report' && (
+        <div data-unsaved-ignore>
+          <ReviewsReport drilldown={reportDrilldown} setDrilldown={setReportDrilldown} />
+        </div>
+      )}
     </div>
   );
 }
