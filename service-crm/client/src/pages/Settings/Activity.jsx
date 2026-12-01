@@ -35,7 +35,7 @@ export default function Activity() {
   return (
     <div data-unsaved-ignore>
       <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 14 }}>
-        Every time a Call or Technician &amp; Sales record is created or edited, it's logged here — who did it, when, and what changed.
+        Every time a Call or Jobs &amp; Sales record is created or edited, it's logged here — who did it, when, and what changed.
         Records created before this history existed won't show a "Created" entry, since that's not something that can be reconstructed
         after the fact — but anything created or edited from now on will.
       </div>

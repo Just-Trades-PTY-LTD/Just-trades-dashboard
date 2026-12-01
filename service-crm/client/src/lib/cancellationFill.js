@@ -24,7 +24,7 @@ export function planCancellationFill({ origin, form, allowFill, jobNumber }) {
   let suburbOptions = [];
   if (origin.source === 'job') {
     const j = origin.job;
-    out.sourceLabel = `the Technician & Sales job for JN ${jobNumber}`;
+    out.sourceLabel = `the Jobs & Sales job for JN ${jobNumber}`;
     if (j.tradeId) tradeOptions = [{ tradeId: j.tradeId, jobTypeId: j.jobTypeId, label: [j.trade, j.jobType].filter(Boolean).join(' — '), from: 'the job' }];
     if (j.suburb) suburbOptions = [{ suburb: j.suburb, from: 'the job' }];
   } else {

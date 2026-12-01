@@ -30,7 +30,7 @@ export function leadCallStatus(jobNumber, callLookup, visitDate = '') {
   if (lead) {
     return {
       tone: 'missing',
-      text: `A booked Lead call exists for JN ${jn} (${formatCallDate(lead.callAt)}) but has no Lead Source selected, so this job will report as "Unassigned" until one is chosen on that call in Calls & Contacts.`,
+      text: `A booked Lead call exists for JN ${jn} (${formatCallDate(lead.callAt)}) but has no Lead Source selected, so this job will report as "Unassigned" until one is chosen on that call in Calls.`,
     };
   }
   if (cb?.kind === 'callbackCall') {
@@ -51,12 +51,12 @@ export function leadCallStatus(jobNumber, callLookup, visitDate = '') {
     const bookedNote = callLookup.callType === 'Lead' && callLookup.booked !== 'Yes' ? ' not marked as booked' : '';
     return {
       tone: 'missing',
-      text: `The call logged for JN ${jn} is ${type === 'Lead' ? 'a Lead call' : `a "${type}" call`}${bookedNote}. Lead Source reports only use booked Lead calls, so this job will report as "Unassigned". Check that call in Calls & Contacts.`,
+      text: `The call logged for JN ${jn} is ${type === 'Lead' ? 'a Lead call' : `a "${type}" call`}${bookedNote}. Lead Source reports only use booked Lead calls, so this job will report as "Unassigned". Check that call in Calls.`,
     };
   }
   return {
     tone: 'missing',
-    text: `No booked Lead call found for JN ${jn}. This job's Lead Source won't appear in reports until one is logged in Calls & Contacts.`,
+    text: `No booked Lead call found for JN ${jn}. This job's Lead Source won't appear in reports until one is logged in Calls.`,
   };
 }
 

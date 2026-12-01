@@ -7,6 +7,8 @@ import { SettingsProvider } from '../../lib/SettingsContext.jsx';
 import { ReportAccessContext } from '../../lib/reportAccess.js';
 import TechReport from '../Reports/TechReport.jsx';
 import logo from '../../assets/logo.png';
+import UserMenu from '../../components/UserMenu.jsx';
+import MyAccount from '../../components/ChangePassword.jsx';
 
 // The whole app for a Technician account: the team Technician & Sales
 // Report (read-only, same layout and statistics Staff see), My Reviews and
@@ -59,12 +61,7 @@ export default function TechnicianApp({ user, logout }) {
       <div className="app-header">
         <img src={logo} alt="Just Trades" className="app-logo" />
         <div className="app-header-right">
-          <span>
-            {user.name} · Technician{user.technicianName ? ` (${user.technicianName})` : ''}
-          </span>
-          <button className="btn btn-sm" onClick={logout} type="button">
-            Sign out
-          </button>
+          <UserMenu user={user} roleLabel={`Technician${user.technicianName ? ` (${user.technicianName})` : ''}`} onAccount={() => setTab('account')} logout={logout} />
         </div>
       </div>
       <div className="app-tabs">
@@ -314,42 +311,5 @@ function TeamReviews() {
         </>
       )}
     </div>
-  );
-}
-
-function MyAccount({ user }) {
-  const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
-  const [message, setMessage] = useState(null);
-  async function submit(e) {
-    e.preventDefault();
-    if (form.newPassword !== form.confirm) return setMessage({ error: true, text: 'The new passwords don’t match.' });
-    try {
-      await api.auth.changePassword(form.currentPassword, form.newPassword);
-      setForm({ currentPassword: '', newPassword: '', confirm: '' });
-      setMessage({ text: 'Password changed.' });
-    } catch (err) {
-      setMessage({ error: true, text: err.message });
-    }
-  }
-  return (
-    <form className="panel" style={{ padding: 18, maxWidth: 520 }} onSubmit={submit}>
-      <div style={{ fontSize: 14, fontWeight: 600 }}>{user.name}</div>
-      <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', marginBottom: 14 }}>{user.email}</div>
-      <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 8 }}>Change password</div>
-      {message && <div className={`notice ${message.error ? 'error' : ''}`} style={{ marginBottom: 10 }}>{message.text}</div>}
-      {[
-        ['currentPassword', 'Current password'],
-        ['newPassword', 'New password (min 8 characters)'],
-        ['confirm', 'Confirm new password'],
-      ].map(([key, label]) => (
-        <div className="field" key={key} style={{ marginBottom: 10 }}>
-          <label>{label}</label>
-          <input type="password" value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} required minLength={key === 'currentPassword' ? 1 : 8} />
-        </div>
-      ))}
-      <button className="btn btn-primary" type="submit">
-        Change password
-      </button>
-    </form>
   );
 }

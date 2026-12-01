@@ -3,11 +3,26 @@ import { api } from '../../lib/api.js';
 import { SubTabs } from '../../components/Fields.jsx';
 import LogEntry from './LogEntry.jsx';
 import JobHistory from './JobHistory.jsx';
+import MissingEntries from '../Reports/MissingEntries.jsx';
+import MissingEntriesBadge from '../../components/MissingEntriesBadge.jsx';
 
-export default function TechSalesPage({ sub, setSub, editing, setEditing, pendingJump, clearJump, jumpToJN, openFollowUp }) {
+export default function TechSalesPage({
+  sub,
+  setSub,
+  editing,
+  setEditing,
+  pendingJump,
+  clearJump,
+  jumpToJN,
+  openFollowUp,
+  isAdmin,
+  logEntryFor,
+  onMissingCountChange,
+}) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNoticeState] = useState(null);
+  const [missingKey, setMissingKey] = useState(0);
   const [initialJobNumber, setInitialJobNumber] = useState('');
   // Set only by jumpToJobId (see App.jsx's "View original knockback job" —
   // the embedded report drill-down's own exact-job jump, whose fixed row set
@@ -87,6 +102,18 @@ export default function TechSalesPage({ sub, setSub, editing, setEditing, pendin
         tabs={[
           ['log', 'Log an entry'],
           ['history', 'Job history'],
+          // Missing entries (Admin only): AroFlo Job Numbers not in the CRM.
+          ...(isAdmin
+            ? [
+                [
+                  'missing',
+                  <>
+                    Missing entries
+                    <MissingEntriesBadge refreshKey={missingKey} />
+                  </>,
+                ],
+              ]
+            : []),
         ]}
       />
       {notice && <div className={`notice panel ${notice.isError ? 'error' : ''}`}>{notice.message}</div>}
@@ -105,6 +132,15 @@ export default function TechSalesPage({ sub, setSub, editing, setEditing, pendin
           onPrefillUsed={() => {
             setPrefillJobNumber('');
             setPrefillVisitDate('');
+          }}
+        />
+      )}
+      {sub === 'missing' && isAdmin && (
+        <MissingEntries
+          logEntryFor={logEntryFor}
+          onCountChange={() => {
+            setMissingKey((k) => k + 1);
+            onMissingCountChange?.();
           }}
         />
       )}

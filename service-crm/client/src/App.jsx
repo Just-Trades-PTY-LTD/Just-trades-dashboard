@@ -17,12 +17,14 @@ import logo from './assets/logo.png';
 import NewVersionNotice from './components/NewVersionNotice.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import MissingEntriesBadge from './components/MissingEntriesBadge.jsx';
+import UserMenu from './components/UserMenu.jsx';
+import MyAccount from './components/ChangePassword.jsx';
 
 const BASE_TABS = [
   ['home', 'Home'],
   ['needs', 'Needs Attention'],
-  ['calls', 'Calls & Contacts'],
-  ['tech', 'Technician & sales'],
+  ['calls', 'Calls'],
+  ['tech', 'Jobs & Sales'],
   ['followups', 'Follow-ups'],
   ['reviews', 'Reviews'],
   ['reports', 'Reports'],
@@ -62,7 +64,8 @@ export default function App() {
   const tabs = isAdmin ? [...BASE_TABS, ['settings', 'Settings']] : BASE_TABS;
   // A staff session that still has 'settings' recorded from an earlier admin
   // session on this browser (or a role downgrade) should land somewhere real.
-  const activeModule = tabs.some(([id]) => id === nav.module) ? nav.module : 'home';
+  // 'account' (My account, from the Your name ▾ menu) isn't a tab.
+  const activeModule = nav.module === 'account' || tabs.some(([id]) => id === nav.module) ? nav.module : 'home';
 
   function setModule(id) {
     updateNav((prev) => ({ ...prev, module: id }));
@@ -108,7 +111,7 @@ export default function App() {
   // Missing entries (Admin): open the list, or Log an entry with the Job
   // Number already filled in.
   function openMissingEntries() {
-    updateNav((prev) => ({ ...prev, module: 'reports', reports: { ...prev.reports, sub: 'missing' } }));
+    updateNav((prev) => ({ ...prev, module: 'tech', tech: { ...prev.tech, sub: 'missing', editing: null } }));
   }
   function logEntryFor(jn, visitDate) {
     updateNav((prev) => ({ ...prev, module: 'tech', pendingJump: { target: 'tech', jn, visitDate: visitDate || '', logEntry: true } }));
@@ -139,27 +142,14 @@ export default function App() {
   const setReviewsEditing = makeSliceSetter(updateNav, 'reviews', 'editing');
   const pendingJump = nav.pendingJump;
 
-  // Contact History, Job History and Review History show dense, many-column
-  // tables — widen the page just for those views so they can use more of a
-  // large screen, without changing the comfortable width of every other page.
-  const isWideHistoryView =
-    (activeModule === 'calls' && nav.calls.sub === 'history') ||
-    (activeModule === 'tech' && nav.tech.sub === 'history') ||
-    (activeModule === 'reviews' && nav.reviews.sub === 'history');
-
   return (
     <SettingsProvider>
       <NewVersionNotice />
-      <div className={`app-shell${isWideHistoryView ? ' app-shell--wide' : ''}`}>
+      <div className="app-shell">
         <div className="app-header">
           <img src={logo} alt="Just Trades" className="app-logo" />
           <div className="app-header-right">
-            <span>
-              {user.name} · {user.role === 'admin' ? 'Admin' : 'Staff'}
-            </span>
-            <button className="btn btn-sm" onClick={logout} type="button">
-              Sign out
-            </button>
+            <UserMenu user={user} roleLabel={isAdmin ? 'Admin' : 'Staff'} onAccount={() => setModule('account')} logout={logout} />
           </div>
         </div>
 
@@ -172,7 +162,7 @@ export default function App() {
                   {needsCount}
                 </span>
               )}
-              {id === 'reports' && isAdmin && <MissingEntriesBadge refreshKey={missingCountKey} />}
+              {id === 'tech' && isAdmin && <MissingEntriesBadge refreshKey={missingCountKey} />}
             </button>
           ))}
         </div>
@@ -201,13 +191,23 @@ export default function App() {
             clearJump={clearJump}
             jumpToJN={jumpToJN}
             openFollowUp={openFollowUp}
+            isAdmin={isAdmin}
+            logEntryFor={logEntryFor}
+            onMissingCountChange={bumpMissingCount}
           />
         )}
         {activeModule === 'followups' && (
           <FollowUpsPage sub={nav.followups.sub} setSub={setFollowUpsSub} editing={nav.followups.editing} setEditing={setFollowUpsEditing} />
         )}
         {activeModule === 'reviews' && (
-          <ReviewsPage sub={nav.reviews.sub} setSub={setReviewsSub} editing={nav.reviews.editing} setEditing={setReviewsEditing} />
+          <ReviewsPage
+            sub={nav.reviews.sub}
+            setSub={setReviewsSub}
+            editing={nav.reviews.editing}
+            setEditing={setReviewsEditing}
+            reportDrilldown={nav.reports.reviewsDrilldown}
+            setReportDrilldown={setReportsReviewsDrilldown}
+          />
         )}
         {activeModule === 'reports' && (
           <ReportsPage
@@ -217,14 +217,11 @@ export default function App() {
             setCallsDrilldown={setReportsCallsDrilldown}
             techDrilldown={nav.reports.techDrilldown}
             setTechDrilldown={setReportsTechDrilldown}
-            reviewsDrilldown={nav.reports.reviewsDrilldown}
-            setReviewsDrilldown={setReportsReviewsDrilldown}
             jumpToJN={jumpToJN}
             jumpToJobId={jumpToJobId}
-            logEntryFor={logEntryFor}
-            onMissingCountChange={bumpMissingCount}
           />
         )}
+        {activeModule === 'account' && <MyAccount user={user} />}
         {activeModule === 'settings' && isAdmin && <SettingsPage sub={nav.settings.sub} setSub={setSettingsSub} isAdmin={isAdmin} />}
         </ErrorBoundary>
       </div>
