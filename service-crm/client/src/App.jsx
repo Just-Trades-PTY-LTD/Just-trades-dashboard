@@ -18,6 +18,7 @@ import NewVersionNotice from './components/NewVersionNotice.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import MissingEntriesBadge from './components/MissingEntriesBadge.jsx';
 import UserMenu from './components/UserMenu.jsx';
+import MainTabs from './components/MainTabs.jsx';
 import MyAccount from './components/ChangePassword.jsx';
 
 const BASE_TABS = [
@@ -163,19 +164,20 @@ export default function App() {
           </div>
         </div>
 
-        <div className="app-tabs">
-          {tabs.map(([id, label]) => (
-            <button key={id} className={`tab ${activeModule === id ? 'active' : ''}`} onClick={() => setModule(id)} type="button">
-              {label}
-              {id === 'needs' && needsCount > 0 && (
-                <span className="badge badge-warn" style={{ marginLeft: 6 }} data-testid="needs-count">
-                  {needsCount}
-                </span>
-              )}
-              {id === 'tech' && isAdmin && <MissingEntriesBadge refreshKey={missingCountKey} />}
-            </button>
-          ))}
-        </div>
+        <MainTabs
+          tabs={tabs}
+          active={activeModule}
+          onSelect={setModule}
+          badgeFor={(id) =>
+            id === 'needs' && needsCount > 0 ? (
+              <span className="badge badge-warn" style={{ marginLeft: 6 }} data-testid="needs-count">
+                {needsCount}
+              </span>
+            ) : id === 'tech' && isAdmin ? (
+              <MissingEntriesBadge refreshKey={missingCountKey} />
+            ) : null
+          }
+        />
 
         <ErrorBoundary key={activeModule} screen={activeModule}>
         {activeModule === 'home' && <Home isAdmin={isAdmin} goTo={goTo} needsCount={needsCount} openMissingEntries={openMissingEntries} />}

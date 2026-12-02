@@ -1180,3 +1180,158 @@ td.clickable-stat {
 .report-table .trade-label {
   white-space: nowrap;
 }
+
+/* Phones: the main tabs become one "☰ <current tab>" menu button. */
+.phone-nav {
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.phone-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.phone-nav-current {
+  flex: 1;
+  text-align: left;
+  font-weight: 600;
+  color: var(--accent-dark);
+}
+
+.phone-nav-hint {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.phone-nav-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 60;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  padding: 4px 0;
+}
+
+.phone-nav-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.phone-nav-item.active {
+  color: var(--accent-dark);
+  font-weight: 600;
+  background: var(--accent-tint);
+}
+
+/* Phones: Contact history and Job History rows become cards — a heading line
+   (date · type), then each detail with a small label, then Edit and ⋯. */
+@media (max-width: 640px) {
+  .list-cards thead {
+    display: none;
+  }
+
+  .list-cards,
+  .list-cards tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .list-cards tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .list-cards td {
+    display: block;
+    border: none;
+    padding: 1px 0 !important;
+    width: 100%;
+    font-size: 14px;
+  }
+
+  .list-cards td.cell-clip {
+    max-width: none;
+    white-space: normal;
+  }
+
+  /* Select box only when ticking for bulk archive; date and type side by side. */
+  .list-cards td:nth-child(1) {
+    width: auto;
+  }
+
+  .list-cards td:nth-child(1):not(:has(input)) {
+    display: none;
+  }
+
+  .list-cards td:nth-child(2),
+  .list-cards td:nth-child(3) {
+    width: auto;
+    font-weight: 600;
+  }
+
+  .list-cards td:last-child {
+    padding-top: 8px !important;
+  }
+
+  .list-cards td::before {
+    color: var(--ink-muted);
+    font-size: 12px;
+    margin-right: 6px;
+    font-family: 'Poppins', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  .calls-cards td:nth-child(3)::before { content: none; }
+  .calls-cards td:nth-child(4)::before { content: 'Staff'; }
+  .calls-cards td:nth-child(5)::before { content: 'Call type'; }
+  .calls-cards td:nth-child(6)::before { content: 'Trade'; }
+  .calls-cards td:nth-child(7)::before { content: 'Suburb'; }
+  .calls-cards td:nth-child(8)::before { content: 'Outcome'; }
+  .calls-cards td:nth-child(9)::before { content: 'JN'; }
+  .calls-cards td:nth-child(10)::before { content: 'Comments'; }
+
+  .jobs-cards td:nth-child(4)::before { content: 'Technician'; }
+  .jobs-cards td:nth-child(5)::before { content: 'JN'; }
+  .jobs-cards td:nth-child(6)::before { content: 'Trade'; }
+  .jobs-cards td:nth-child(7)::before { content: 'Suburb'; }
+  .jobs-cards td:nth-child(8)::before { content: 'Outcome'; }
+  .jobs-cards td:nth-child(9)::before { content: 'Comments'; }
+
+  /* The expanded History row stays a plain full-width block. */
+  .list-cards tr td[colspan] {
+    width: 100%;
+  }
+
+  .list-cards tr td[colspan]::before {
+    content: none !important;
+  }
+}

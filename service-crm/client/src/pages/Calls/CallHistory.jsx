@@ -306,7 +306,7 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
         ) : filtered.length === 0 ? (
           <div className="empty-state">No calls match these filters yet.</div>
         ) : (
-          <table className="data-table">
+          <table className="data-table list-cards calls-cards">
             <thead>
               <tr>
                 <th>
