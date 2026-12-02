@@ -11,6 +11,8 @@ import { useAuth } from '../../auth/AuthContext.jsx';
 import ArchiveDialog from '../../components/ArchiveDialog.jsx';
 import { fmtDate, fmtDateTime } from '../../lib/displayDate.js';
 import PhoneFilters, { countActive } from '../../components/PhoneFilters.jsx';
+import { usePaged, Pager } from '../../components/Pager.jsx';
+import RowMenu from '../../components/RowMenu.jsx';
 
 const ENTRY_TYPES = [
   { id: 'new_job_no_sale', name: 'New Job — No Sale' },
@@ -352,7 +354,9 @@ export default function JobHistory({
   }
   // A Pending Cancellation with a linked call is archived / deleted only
   // through that call in Calls & Contacts, so it's never selectable here.
-  const selectableRows = filtered.filter((e) => !e.archived && !e.managedByCall);
+  // 50 at a time (see components/Pager.jsx); back to page 1 when filters change.
+  const paged = usePaged(filtered, JSON.stringify(filters));
+  const selectableRows = paged.rows.filter((e) => !e.archived && !e.managedByCall);
   const allSelected = selectableRows.length > 0 && selectableRows.every((e) => selectedKeys.has(entryKey(e)));
 
   function toggleSelectAll() {
@@ -629,7 +633,6 @@ export default function JobHistory({
                 <th>Entry type</th>
                 <th>Technician</th>
                 <th>JN</th>
-                <th title="Only shown for Existing Job — Quote Approved Later or Call Back: the separate AroFlo Job Number created for the approved work / once the callback attendance is booked">New JN</th>
                 <th>Trade / job type</th>
                 <th>Suburb</th>
                 <th>Outcome</th>
@@ -638,7 +641,7 @@ export default function JobHistory({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((e) => {
+              {paged.rows.map((e) => {
                 const key = `${e.kind}:${e.id}`;
                 return (
                   <Fragment key={key}>
@@ -656,6 +659,12 @@ export default function JobHistory({
                       <td>{e.technicianName || e.creditedTechnicianName || '—'}</td>
                       <td className="mono">
                         {e.jobNumber}
+                        {/* New JN (Quote Approved Later / Call Back): the separate AroFlo Job Number, shown only when there is one. */}
+                        {(e.kind === 'quote_approved_later' || e.kind === 'call_back') && e.newJobNumber && (
+                          <div className="sub-line" title="The separate AroFlo Job Number for the approved work / booked callback attendance">
+                            New JN {e.newJobNumber}
+                          </div>
+                        )}
                         {e.relatedCallsCount > 0 && (
                           <div>
                             <button className="link-btn" style={{ fontSize: 11 }} onClick={() => jumpToJN('calls', e.jobNumber)}>
@@ -729,7 +738,6 @@ export default function JobHistory({
                           </div>
                         )}
                       </td>
-                      <td className="mono">{e.kind === 'quote_approved_later' || e.kind === 'call_back' ? e.newJobNumber || '—' : ''}</td>
                       <td>
                         {e.tradeName}
                         {e.jobTypeName ? ` — ${e.jobTypeName}` : ''}
@@ -773,57 +781,48 @@ export default function JobHistory({
                           <FollowUpCell entry={e} openFollowUp={openFollowUp} onChanged={onChanged} setNotice={setNotice} />
                         )}
                       </td>
-                      <td style={{ maxWidth: 220, color: 'var(--ink-muted)', fontSize: 12.5 }} title={e.comments || undefined}>
+                      <td className="cell-clip" style={{ color: 'var(--ink-muted)', fontSize: 12.5 }} title={e.comments || undefined}>
                         {notesPreview(e.comments) || '—'}
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <div className="row-actions">
                           <button className="btn btn-sm" onClick={() => onEdit(e)} type="button">
                             {e.managedByCall ? 'View' : 'Edit'}
                           </button>
-                          {e.managedByCall && (
-                            <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }} data-testid="pc-managed-by-call">
-                              Managed on its call in Calls
-                            </span>
-                          )}
-                          {isAdmin &&
-                            !e.managedByCall &&
-                            (e.archived ? (
-                              <button className="btn btn-sm" onClick={() => toggleArchive(e, false)} type="button">
-                                Unarchive
-                              </button>
-                            ) : (
-                              <button className="btn btn-sm" onClick={() => toggleArchive(e, true)} type="button">
-                                Archive
-                              </button>
-                            ))}
-                          {!e.managedByCall && (
-                            <button
-                              className="btn btn-sm btn-danger"
-                              onClick={() => remove(e)}
-                              type="button"
-                              disabled={e.canDelete === false}
-                              title={e.canDelete === false ? 'This entry has linked sales or job information and cannot be permanently deleted. Please archive it instead.' : undefined}
-                            >
-                              Delete
-                            </button>
-                          )}
-                          {isOffice && !embedded && e.kind === 'quote_approved_later' && e.followsSaleId && (
-                            <button className="btn btn-sm" onClick={() => setFollowOnFix(e)} type="button" data-testid="followon-fix-open">
-                              Correct follow-on link…
-                            </button>
-                          )}
-                          {e.historyCount > 0 && (
-                            <button className="link-btn" style={{ fontSize: 11.5 }} onClick={() => toggleHistory(e)} type="button">
-                              History ({e.historyCount})
-                            </button>
-                          )}
+                          <RowMenu
+                            items={[
+                              { label: expandedId === key ? 'Hide history' : `History (${e.historyCount})`, onClick: () => toggleHistory(e), hidden: !(e.historyCount > 0) },
+                              {
+                                label: 'Correct follow-on link…',
+                                onClick: () => setFollowOnFix(e),
+                                hidden: !(isOffice && !embedded && e.kind === 'quote_approved_later' && e.followsSaleId),
+                              },
+                              { label: 'Archive…', onClick: () => toggleArchive(e, true), hidden: !isAdmin || e.managedByCall || e.archived },
+                              { label: 'Unarchive…', onClick: () => toggleArchive(e, false), hidden: !isAdmin || e.managedByCall || !e.archived },
+                              {
+                                label: 'Delete…',
+                                onClick: () => remove(e),
+                                danger: true,
+                                hidden: e.managedByCall,
+                                disabled: e.canDelete === false,
+                                title:
+                                  e.canDelete === false
+                                    ? 'This entry has linked sales or job information and cannot be permanently deleted. Please archive it instead.'
+                                    : undefined,
+                              },
+                            ]}
+                          />
                         </div>
+                        {e.managedByCall && (
+                          <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }} data-testid="pc-managed-by-call">
+                            Managed on its call in Calls
+                          </div>
+                        )}
                       </td>
                     </tr>
                     {expandedId === key && (
                       <tr>
-                        <td colSpan={11} style={{ background: 'var(--surface-2)', fontSize: 12 }}>
+                        <td colSpan={10} style={{ background: 'var(--surface-2)', fontSize: 12 }}>
                           {history.map((h) => (
                             <div key={h.id} style={{ padding: '6px 4px' }}>
                               <strong>{fmtDateTime(h.at)}</strong> — {h.by}: {formatHistoryEntry(h)}
@@ -839,6 +838,7 @@ export default function JobHistory({
           </table>
         )}
       </div>
+      <Pager paged={paged} noun="entries" />
       {archiveRequest && <ArchiveDialog request={archiveRequest} onCancel={() => setArchiveRequest(null)} onDone={archiveDone} />}
       {followOnFix && (
         <FollowOnCorrectionDialog
