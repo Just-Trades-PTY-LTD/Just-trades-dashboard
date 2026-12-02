@@ -15,6 +15,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import NewVersionNotice from './components/NewVersionNotice.jsx';
 import MissingEntriesBadge from './components/MissingEntriesBadge.jsx';
 import UserMenu from './components/UserMenu.jsx';
+import MainTabs from './components/MainTabs.jsx';
 import MyAccount from './components/ChangePassword.jsx';
 
 const BASE_TABS = [
@@ -122,14 +123,12 @@ export default function App() {
           </div>
         </div>
 
-        <div className="app-tabs">
-          {tabs.map(([id, label]) => (
-            <button key={id} className={`tab ${activeModule === id ? 'active' : ''}`} onClick={() => setModule(id)} type="button">
-              {label}
-              {id === 'tech' && isAdmin && <MissingEntriesBadge refreshKey={missingCountKey} />}
-            </button>
-          ))}
-        </div>
+        <MainTabs
+          tabs={tabs}
+          active={activeModule}
+          onSelect={setModule}
+          badgeFor={(id) => (id === 'tech' && isAdmin ? <MissingEntriesBadge refreshKey={missingCountKey} /> : null)}
+        />
 
         <ErrorBoundary key={activeModule} screen={activeModule}>
         {activeModule === 'home' && <Home isAdmin={isAdmin} goTo={goTo} openMissingEntries={openMissingEntries} />}

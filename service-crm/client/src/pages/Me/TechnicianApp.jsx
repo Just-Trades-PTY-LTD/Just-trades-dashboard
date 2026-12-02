@@ -8,6 +8,7 @@ import { ReportAccessContext } from '../../lib/reportAccess.js';
 import TechReport from '../Reports/TechReport.jsx';
 import logo from '../../assets/logo.png';
 import UserMenu from '../../components/UserMenu.jsx';
+import MainTabs from '../../components/MainTabs.jsx';
 import MyAccount from '../../components/ChangePassword.jsx';
 import { fmtDate } from '../../lib/displayDate.js';
 
@@ -65,13 +66,7 @@ export default function TechnicianApp({ user, logout }) {
           <UserMenu user={user} roleLabel={`Technician${user.technicianName ? ` (${user.technicianName})` : ''}`} onAccount={() => setTab('account')} logout={logout} />
         </div>
       </div>
-      <div className="app-tabs">
-        {TABS.map(([id, label]) => (
-          <button key={id} className={`tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)} type="button">
-            {label}
-          </button>
-        ))}
-      </div>
+      <MainTabs tabs={TABS} active={tab} onSelect={setTab} />
       {!user.technicianActive && tab !== 'account' ? (
         <div className="panel empty-state">Your technician record is inactive or missing, so there's nothing to show. Please contact an admin.</div>
       ) : tab === 'report' ? (

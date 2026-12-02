@@ -614,7 +614,7 @@ export default function JobHistory({
               : 'No entries match these filters yet.'}
           </div>
         ) : (
-          <table className="data-table">
+          <table className="data-table list-cards jobs-cards">
             <thead>
               <tr>
                 <th>
