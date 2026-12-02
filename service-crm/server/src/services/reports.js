@@ -1787,7 +1787,7 @@ function pickTechSubset({ jobs, sales, callbacks, pendingCancels, upsells = [], 
     case 'unqualifiedJobs':
       return { rows: tagJobs(unqualifiedJobs), label: 'Unqualified Jobs' };
     case 'knockbacks':
-      return { rows: tagJobs(knockbacks), label: 'Knock backs' };
+      return { rows: tagJobs(knockbacks), label: 'Knockbacks' };
     case 'convertedLaterCount':
       return { rows: tagJobs(convertedLater), label: 'Converted later' };
     case 'sales':
@@ -1812,7 +1812,7 @@ function pickTechSubset({ jobs, sales, callbacks, pendingCancels, upsells = [], 
         outcomes: [
           { label: 'Sale made', count: saleMade.length },
           { label: 'Converted later', count: convertedLater.length },
-          { label: 'Knock back', count: knockbacks.length },
+          { label: 'Knockback', count: knockbacks.length },
         ],
       };
     // --- Converted Later bonus adjustment — see the file-level

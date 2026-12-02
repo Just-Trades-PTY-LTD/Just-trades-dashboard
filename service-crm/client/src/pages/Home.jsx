@@ -66,7 +66,7 @@ export default function Home({ setModule, isAdmin, needsCount, openMissingEntrie
     {
       id: 'reports',
       title: 'Reports',
-      desc: 'Company, trade and technician performance — leads, sales, conversion and knock-backs.',
+      desc: 'Company, trade and technician performance — leads, sales, conversion and knockbacks.',
       stat: 'Calls and Jobs & Sales reports',
     },
     ...(isAdmin

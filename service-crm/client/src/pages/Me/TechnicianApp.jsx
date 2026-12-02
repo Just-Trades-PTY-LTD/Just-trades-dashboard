@@ -9,6 +9,7 @@ import TechReport from '../Reports/TechReport.jsx';
 import logo from '../../assets/logo.png';
 import UserMenu from '../../components/UserMenu.jsx';
 import MyAccount from '../../components/ChangePassword.jsx';
+import { fmtDate } from '../../lib/displayDate.js';
 
 // The whole app for a Technician account: the team Technician & Sales
 // Report (read-only, same layout and statistics Staff see), My Reviews and
@@ -161,7 +162,7 @@ function RecordsModal({ records, onClose }) {
                 <tbody>
                   {records.rows.map((r) => (
                     <tr key={`${r.kind}:${r.id}`}>
-                      <td className="mono">{r.dateShown || r.visitDate || '—'}</td>
+                      <td className="nowrap">{fmtDate(r.dateShown || r.visitDate)}</td>
                       <td>{r.entryLabel}</td>
                       <td className="mono">{r.jobNumber || '—'}</td>
                       <td>
@@ -186,7 +187,7 @@ function RecordsModal({ records, onClose }) {
 function outcome(r) {
   if (r.kind === 'new_job_no_sale') {
     if (r.lead === 'Not Qualified') return 'Not qualified';
-    return r.convertedLater ? 'Converted later' : `Knock back${r.knockbackReasonName ? `: ${r.knockbackReasonName}` : ''}`;
+    return r.convertedLater ? 'Converted later' : `Knockback${r.knockbackReasonName ? `: ${r.knockbackReasonName}` : ''}`;
   }
   if (r.kind === 'call_back' || r.kind === 'pending_cancellation') return r.reasonName || '—';
   return r.workCompletion || 'Sale';
@@ -289,7 +290,7 @@ function TeamReviews() {
                 <tbody>
                   {data.rows.map((r) => (
                     <tr key={r.id}>
-                      <td className="mono">{r.reviewDate}</td>
+                      <td className="nowrap">{fmtDate(r.reviewDate)}</td>
                       <td>{'★'.repeat(r.rating)}</td>
                       <td>{r.classification}</td>
                       <td>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { SubTabs, TextField, SelectField, DateField, TextAreaField } from '../../components/Fields.jsx';
+import { fmtDate, fmtDateTime } from '../../lib/displayDate.js';
 
 // Quote Follow-up trial — a purely operational reminder list, entirely
 // separate from reporting (see routes/followUps.js's own file comment): this
@@ -16,13 +17,6 @@ const CLOSE_OUTCOMES = [
 
 const OUTCOME_LABEL = Object.fromEntries(CLOSE_OUTCOMES.map((o) => [o.id, o.name]));
 
-const BUCKET_LABEL = { overdue: 'Overdue', due_today: 'Due Today', upcoming: 'Upcoming' };
-const BUCKET_BADGE_CLASS = { overdue: 'badge-alert', due_today: 'badge-warn', upcoming: 'badge-info' };
-
-function BucketBadge({ bucket }) {
-  return <span className={`badge ${BUCKET_BADGE_CLASS[bucket] || 'badge-info'}`}>{BUCKET_LABEL[bucket] || bucket}</span>;
-}
-
 function EntryTable({ entries, onOpen, showOutcome }) {
   if (!entries.length) return <div className="empty-state">Nothing here.</div>;
   return (
@@ -31,7 +25,6 @@ function EntryTable({ entries, onOpen, showOutcome }) {
       <thead>
         <tr>
           <th>Due date</th>
-          <th></th>
           <th>Original JN</th>
           <th>Suburb</th>
           <th>Technician</th>
@@ -42,8 +35,7 @@ function EntryTable({ entries, onOpen, showOutcome }) {
       <tbody>
         {entries.map((e) => (
           <tr key={e.id} style={{ cursor: 'pointer' }} onClick={() => onOpen(e.id)}>
-            <td className="mono">{e.dueDate}</td>
-            <td>{e.bucket && <BucketBadge bucket={e.bucket} />}</td>
+            <td className="nowrap">{fmtDate(e.dueDate)}</td>
             <td className="mono">{e.jobNumber}</td>
             <td>{e.suburb || '—'}</td>
             <td>{e.technicianName || '—'}</td>
@@ -231,12 +223,12 @@ function FollowUpDetail({ id, onClose, onChanged }) {
             </div>
             <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', marginTop: 4 }}>
               {data.suburb || '—'} · {data.technicianName || '—'} · {data.tradeName}
-              {data.jobTypeName ? ` — ${data.jobTypeName}` : ''} · attended {data.originalAttendanceDate}
+              {data.jobTypeName ? ` — ${data.jobTypeName}` : ''} · attended {fmtDate(data.originalAttendanceDate)}
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
             {data.status === 'active' ? (
-              <span className="badge badge-info">Due {data.dueDate}</span>
+              <span className="badge badge-info">Due {fmtDate(data.dueDate)}</span>
             ) : (
               <span className="badge badge-success">Closed — {OUTCOME_LABEL[data.closedOutcome] || data.closedOutcome}</span>
             )}
@@ -259,9 +251,9 @@ function FollowUpDetail({ id, onClose, onChanged }) {
             data.events.map((ev) => (
               <div key={ev.id} style={{ fontSize: 12.5, borderBottom: '1px solid var(--border)', paddingBottom: 8 }}>
                 <div style={{ color: 'var(--ink-muted)' }}>
-                  {ev.at} — {ev.byName}
+                  {fmtDateTime(ev.at)} — {ev.byName}
                   {ev.kind === 'reschedule' && ev.previousDueDate && ev.newDueDate && (
-                    <> · due date changed {ev.previousDueDate} → {ev.newDueDate}</>
+                    <> · due date changed {fmtDate(ev.previousDueDate)} → {fmtDate(ev.newDueDate)}</>
                   )}
                   {ev.kind === 'closed' && ' · closed'}
                   {ev.kind === 'reopened' && ' · reopened'}

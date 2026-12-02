@@ -63,9 +63,9 @@ export function runDataHealthChecks() {
         {
           id: 'convertedWithoutActiveSale',
           finding: 6,
-          title: 'Knock-backs marked "Converted later" with no active converting sale',
-          explanation: 'The Quote Approved Later sale that converted this knock-back was archived (or no longer exists), but the job still counts as converted.',
-          effect: rows.length ? `A fix would count ${rows.length} job(s) as knock-backs again: knock-backs up by ${rows.length}, converted later down by ${rows.length}, for each job's own visit period.` : '',
+          title: 'Knockbacks marked "Converted later" with no active converting sale',
+          explanation: 'The Quote Approved Later sale that converted this knockback was archived (or no longer exists), but the job still counts as converted.',
+          effect: rows.length ? `A fix would count ${rows.length} job(s) as knockbacks again: knockbacks up by ${rows.length}, converted later down by ${rows.length}, for each job's own visit period.` : '',
           columns: ['jobNumber', 'visitDate', 'technician', 'invoiceNumber', 'saleValue', 'saleStatus'],
         },
         rows
@@ -183,9 +183,9 @@ export function runDataHealthChecks() {
         {
           id: 'knockbackFlagMismatch',
           finding: 8,
-          title: 'Jobs whose stored knock-back flag disagrees with Lead and Sale Made',
+          title: 'Jobs whose stored knockback flag disagrees with Lead and Sale Made',
           explanation:
-            'Usually a Lead changed by an edit before this was fixed. Report knock-back and conversion figures are worked out from Lead and are NOT affected; the stored flag only drives the Job History "Knockback" filter, follow-up eligibility and the converted-later link.',
+            'Usually a Lead changed by an edit before this was fixed. Report knockback and conversion figures are worked out from Lead and are NOT affected; the stored flag only drives the Job History "Knockback" filter, follow-up eligibility and the converted-later link.',
           effect: rows.length ? 'Correcting the flag would not change any report figure.' : '',
           columns: ['jobNumber', 'visitDate', 'technician', 'lead', 'saleMade', 'storedKnockback', 'expectedKnockback', 'conflict'],
           action: 'correctKnockbackFlag',

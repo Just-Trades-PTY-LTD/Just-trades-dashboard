@@ -13,7 +13,7 @@ import { api } from '../lib/api.js';
 function actionFor(request) {
   if (request.knockbackFlagJobId) {
     const id = request.knockbackFlagJobId;
-    return { verb: 'Correct knock-back flag', preview: () => api.archive.knockbackFlagPreview(id), apply: (t) => api.archive.knockbackFlagApply(id, t) };
+    return { verb: 'Correct knockback flag', preview: () => api.archive.knockbackFlagPreview(id), apply: (t) => api.archive.knockbackFlagApply(id, t) };
   }
   if (request.linkQalSaleId) {
     const id = request.linkQalSaleId;

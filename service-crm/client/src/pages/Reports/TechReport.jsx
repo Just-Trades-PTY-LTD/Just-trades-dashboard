@@ -435,8 +435,10 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
         </div>
       )}
 
-      <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 14 }}>
-        Jobs, leads, knock-backs and call backs are dated by visit date. Sales are dated by invoice creation date.
+      {/* The method notes stay one click away instead of above the figures on every visit. */}
+      <details className="how-figures" data-testid="how-figures">
+        <summary>How these figures are worked out</summary>
+        Jobs, leads, knockbacks and call backs are dated by visit date. Sales are dated by invoice creation date.
         <br />
         {simplified ? (
           <>
@@ -453,12 +455,12 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
             expire at the end of that week. Conversion % is (Qualified Jobs − Adjusted Knockbacks) ÷ Qualified Jobs.
           </>
         )}
-      </div>
+      </details>
 
       <div style={{ marginBottom: 20 }}>
         <AdjustableSection id="kpis" title="Summary figures" defaultSize="md" layout={layout}>
           {(cfg) => (
-            <div className="grid-cards" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
+            <div className="grid-cards kpi-grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
               {kpiRows.map(([label, val, metric, tooltip]) => (
                 <div
                   key={label}
@@ -601,7 +603,7 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
                     <th>Jobs</th>
                     <th>Value (ex GST)</th>
                     <th>Avg sale</th>
-                    <th>Knock backs</th>
+                    <th>Knockbacks</th>
                     <th>Converted later</th>
                     <th>Conversion %</th>
                     <th>Qual. leads</th>

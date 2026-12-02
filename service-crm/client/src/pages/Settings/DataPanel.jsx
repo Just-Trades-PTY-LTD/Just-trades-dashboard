@@ -39,7 +39,7 @@ function FollowUpDefaultsSection() {
     <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14, marginBottom: 14 }}>
       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Quote follow-up — default due date</div>
       <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 10 }}>
-        When "Follow-up required" is checked on a knock-back, the due date defaults to this many days after the original attendance
+        When "Follow-up required" is checked on a knockback, the due date defaults to this many days after the original attendance
         date (shifted to the following Monday if that lands on a weekend). Always editable per follow-up before saving.
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
@@ -139,7 +139,7 @@ export default function DataPanel() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 160, overflowY: 'auto' }}>
             {autoBackups.map((b) => (
               <a key={b.filename} className="btn btn-sm" href={api.export.autoBackupUrl(b.filename)} style={{ alignSelf: 'flex-start' }}>
-                {new Date(b.createdAt).toLocaleString()} ({Math.round(b.sizeBytes / 1024)} KB)
+                {new Date(b.createdAt).toLocaleString('en-AU', { timeZone: 'Australia/Adelaide', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })} ({Math.round(b.sizeBytes / 1024)} KB)
               </a>
             ))}
           </div>

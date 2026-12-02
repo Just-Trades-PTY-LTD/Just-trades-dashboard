@@ -97,7 +97,7 @@ export default function KnockbackReasonsTracker({ readOnly, onOwnReason, layout,
             </button>
             {!loading && data && (
               <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginLeft: 'auto', paddingBottom: 8 }}>
-                {data.total} knock-back{data.total === 1 ? '' : 's'} — matches the report's date range ({from || 'earliest'} to {to || 'latest'}) and
+                {data.total} knockback{data.total === 1 ? '' : 's'} — matches the report's date range ({from || 'earliest'} to {to || 'latest'}) and
                 technician ({technicianName || 'All Technicians'}) above; click a reason to view its records.
               </div>
             )}
@@ -107,7 +107,7 @@ export default function KnockbackReasonsTracker({ readOnly, onOwnReason, layout,
             <div className="empty-state">Loading…</div>
           ) : !data || data.total === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--ink-muted)', padding: '20px 0', textAlign: 'center' }}>
-              No knock-backs match these filters yet.
+              No knockbacks match these filters yet.
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16, alignItems: 'start' }}>
@@ -130,7 +130,7 @@ export default function KnockbackReasonsTracker({ readOnly, onOwnReason, layout,
                   <tbody>
                     {data.byReason.map((r) => (
                       <tr key={r.name}>
-                        <td className={`clickable-stat${onOwnReason ? " clickable-own" : ""}`} onClick={() => openReasonDrilldown(r.name)} title={`View the knock-back records behind ${r.name}`}>
+                        <td className={`clickable-stat${onOwnReason ? " clickable-own" : ""}`} onClick={() => openReasonDrilldown(r.name)} title={`View the knockback records behind ${r.name}`}>
                           {r.name}
                         </td>
                         <td className={`clickable-stat${onOwnReason ? " clickable-own" : ""}`} onClick={() => openReasonDrilldown(r.name)}>

@@ -32,7 +32,7 @@ export function checkNewJobLead({ isSaleMade, lead, inspectionSheet, optionSheet
       return { error: 'A Not Qualified No Sale job has Inspection Sheet and Option Sheet set to N/A.' };
     }
     if (knockbackReasonId) {
-      return { error: 'A Not Qualified No Sale job isn’t a knock-back, so it can’t have a Reason for Knockback.' };
+      return { error: 'A Not Qualified No Sale job isn’t a knockback, so it can’t have a Reason for Knockback.' };
     }
     return { values: { lead, inspection_sheet: NA, option_sheet: NA } };
   }
@@ -97,12 +97,12 @@ export function checkNewJobLeadEdit(existing, next, links) {
       if (leadChanged) values[key] = NA;
     }
     if (next.knockback_reason_id && (leadChanged || String(next.knockback_reason_id) !== String(existing.knockback_reason_id ?? ''))) {
-      return { status: 400, error: 'A Not Qualified No Sale job isn’t a knock-back, so it can’t have a Reason for Knockback.' };
+      return { status: 400, error: 'A Not Qualified No Sale job isn’t a knockback, so it can’t have a Reason for Knockback.' };
     }
   }
 
   if (!isSaleMade && next.lead === 'Qualified' && leadChanged && !next.knockback_reason_id) {
-    return { status: 400, error: 'This job is now a Qualified No Sale (a knock-back) — please select a Reason for Knockback before saving.' };
+    return { status: 400, error: 'This job is now a Qualified No Sale (a knockback) — please select a Reason for Knockback before saving.' };
   }
 
   // Recalculated only when Lead actually changes, so an edit that leaves

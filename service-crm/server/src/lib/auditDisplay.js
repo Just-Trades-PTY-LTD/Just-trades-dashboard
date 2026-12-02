@@ -26,7 +26,7 @@ const REF_FIELDS = {
   not_booked_reason_id: { kind: 'list_item', label: 'Not booked reason', deleted: 'Deleted reason' },
   cancellation_reason_id: { kind: 'list_item', label: 'Cancellation reason', deleted: 'Deleted reason' },
   call_back_reason_id: { kind: 'list_item', label: 'Call back reason', deleted: 'Deleted reason' },
-  knockback_reason_id: { kind: 'list_item', label: 'Knock-back reason', deleted: 'Deleted reason' },
+  knockback_reason_id: { kind: 'list_item', label: 'Knockback reason', deleted: 'Deleted reason' },
   reason_id: { kind: 'list_item', label: 'Reason', deleted: 'Deleted reason' },
   technician_id: { kind: 'technician', label: 'Technician', deleted: 'Deleted technician' },
   install_technician_id: { kind: 'technician', label: 'Install technician', deleted: 'Deleted technician' },
@@ -48,7 +48,7 @@ const LINKS = {
   archived_with_call: { kind: 'call', text: (x) => `archived together with call ${x}` },
   restored_with_call: { kind: 'call', text: (x) => `restored together with call ${x}` },
   conversion_reversed_for_job: { kind: 'job', text: (x) => `"Converted later" removed from job ${x}` },
-  conversion_linked_to_job: { kind: 'job', text: (x) => `linked to its original knock-back job ${x}` },
+  conversion_linked_to_job: { kind: 'job', text: (x) => `linked to its original knockback job ${x}` },
   conversion_reapplied_for_job: { kind: 'job', text: (x) => `"Converted later" re-applied to job ${x}` },
 };
 const DELETED_LINK = { sale: 'Deleted sale', job: 'Deleted job', call: 'Deleted call' };
@@ -67,7 +67,7 @@ const LABELS = {
   lead: 'Lead',
   inspection_sheet: 'Inspection sheet',
   option_sheet: 'Option sheet',
-  knockback: 'Knock-back',
+  knockback: 'Knockback',
   work_completion: 'Work completion',
   install_date: 'Install date',
   date_logged: 'Date logged',
@@ -204,7 +204,7 @@ function describeOne(changes, names) {
       const side = (x) => (x ? `follows ${x.link}, Original Job Number ${x.originalJobNumber || DASH}, chain ${x.chain || DASH}` : DASH);
       out.push(`Follow-on link corrected — reason: ${ch.reason || DASH}. Before: ${side(ch.from)}. After: ${side(ch.to)}`);
     } else if (field === 'stored_knockback_flag') {
-      out.push(`stored knock-back flag corrected (${plainValue(field, ch.from)} → ${plainValue(field, ch.to)})`);
+      out.push(`stored knockback flag corrected (${plainValue(field, ch.from)} → ${plainValue(field, ch.to)})`);
     } else if (field === 'aroflo_invoice_id') {
       // AroFlo's internal code means nothing to staff — never shown.
       out.push(`AroFlo invoice reference: ${blank(ch.from) ? 'recorded' : blank(ch.to) ? 'removed' : 'changed'}`);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import MissingEntriesTest from './MissingEntriesTest.jsx';
+import { fmtDateTime } from '../../lib/displayDate.js';
 
 // Missing entries (Admin only). The overnight check (5:00 am Adelaide, the
 // previous day) saves the AroFlo Job Numbers technicians worked on; any not
@@ -102,7 +103,7 @@ export default function MissingEntries({ logEntryFor, onCountChange }) {
             </div>
             <div style={{ fontSize: 12, marginTop: 6 }} data-testid="me-last-check">
               {last
-                ? `Last check: ${last.startedAt} — ${last.label || short(last.checkDate)}: ${
+                ? `Last check: ${fmtDateTime(last.startedAt)} — ${last.label || short(last.checkDate)}: ${
                     last.status === 'ok'
                       ? `${last.jobNumbers} Job Number${last.jobNumbers === 1 ? '' : 's'} found${last.incomplete ? ' (incomplete — run a manual check for that day)' : ''}`
                       : last.status === 'error'
@@ -163,7 +164,7 @@ export default function MissingEntries({ logEntryFor, onCountChange }) {
                       <strong className="mono">JN {r.jobNumber}</strong>
                       {r.lastVisitDate ? ` · ${visits(r)}` : ''}
                       <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-                        Not Required — {r.markedBy} · {r.markedAt}
+                        Not Required — {r.markedBy} · {fmtDateTime(r.markedAt)}
                         {r.note ? ` · ${r.note}` : ''}
                       </div>
                     </div>
@@ -183,9 +184,9 @@ export default function MissingEntries({ logEntryFor, onCountChange }) {
                     ? 'No history yet.'
                     : data.history.map((h, i) => (
                         <div key={i} style={{ padding: '3px 0' }}>
-                          JN {h.jobNumber}: marked Not Required by {h.markedBy} · {h.markedAt}
+                          JN {h.jobNumber}: marked Not Required by {h.markedBy} · {fmtDateTime(h.markedAt)}
                           {h.note ? ` (“${h.note}”)` : ''}
-                          {h.reopenedAt ? ` — reopened by ${h.reopenedBy} · ${h.reopenedAt}` : ''}
+                          {h.reopenedAt ? ` — reopened by ${h.reopenedBy} · ${fmtDateTime(h.reopenedAt)}` : ''}
                         </div>
                       ))}
                 </div>
