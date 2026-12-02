@@ -386,6 +386,12 @@ async function main() {
     const openLists = async (section) => {
       await tab('Settings').click();
       await page.waitForTimeout(500);
+      // Settings pages are grouped: open "Lists & suburbs" first when it's a group tab.
+      const listsGroup = page.locator('.subtabs button').filter({ hasText: /^Lists & suburbs$/ }).first();
+      if (await listsGroup.count()) {
+        await listsGroup.click();
+        await page.waitForTimeout(400);
+      }
       await page.locator('.subtabs button').filter({ hasText: /^Lists$/ }).first().click();
       await page.waitForTimeout(800);
       // Sections start open; nothing to click.
