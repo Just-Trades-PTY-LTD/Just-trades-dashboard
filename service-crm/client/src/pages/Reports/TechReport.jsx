@@ -26,7 +26,8 @@ const KPI_GROUPS = [
   { id: 'conversion', title: 'Knockbacks & conversion', labels: ['Conversion %', 'Actual Knockbacks', 'Converted Later', 'KB'] },
   { id: 'sheets', title: 'Sheets', labels: ['Inspection sheet completion', 'Option sheet completion'] },
 ];
-const KEY_FIGURES = new Set(['Total Jobs', 'Sales (invoices)', 'Total sale value', 'Conversion %']);
+// Qualified Jobs (not Total Jobs) is the jobs figure the reports are based on.
+const KEY_FIGURES = new Set(['Qualified Jobs', 'Sales (invoices)', 'Total sale value', 'Conversion %']);
 
 const YES_NO = ['Yes', 'No'];
 const ENTRY_TYPES = [

@@ -98,7 +98,7 @@ export default function Home({ isAdmin, goTo, needsCount, openMissingEntries }) 
     ? [
         { label: 'Leads', value: c.leadsCount, report: 'calls' },
         { label: 'Booked', value: `${c.bookedCount}`, sub: `${c.bookingRate}% booking rate`, report: 'calls' },
-        { label: 'Jobs attended', value: t.jobsAttended, sub: `${t.qualifiedJobs} qualified`, report: 'tech' },
+        { label: 'Qualified jobs', value: t.qualifiedJobs, sub: `${t.jobsAttended} total jobs`, report: 'tech' },
         { label: 'Sales', value: t.sales, sub: `${money(t.totalSaleExGst)} ex GST`, report: 'tech' },
         { label: 'Conversion %', value: `${(t.bonusConversionRate ?? 0).toFixed(2)}%`, report: 'tech' },
       ]
