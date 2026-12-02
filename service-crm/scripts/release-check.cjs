@@ -219,16 +219,30 @@ async function main() {
       await tab(t).click();
       await page.waitForTimeout(700);
       let visited = 0;
-      const groups = await page.locator('.subtabs').count();
+      // A second row of sub-tabs (e.g. the pages inside a Settings group) is
+      // visited under each first-row tab that shows one.
+      const rows = page.locator('.subtabs:not(.subtabs-second)');
+      const groups = await rows.count();
       for (let g = 0; g < groups; g++) {
-        const labels = await page.locator('.subtabs').nth(g).locator('button').allInnerTexts().catch(() => []);
+        const labels = await rows.nth(g).locator('button').allInnerTexts().catch(() => []);
         for (const s of labels) {
-          const btn = page.locator('.subtabs').nth(g).locator('button').filter({ hasText: s }).first();
+          const btn = rows.nth(g).locator('button').filter({ hasText: s }).first();
           if (!(await btn.count())) continue;
           await btn.click();
           await page.waitForTimeout(700);
-          await check(`Screen: ${t} → ${s}`);
-          visited++;
+          const second = page.locator('.subtabs-second');
+          if (await second.count()) {
+            const inner = await second.first().locator('button').allInnerTexts();
+            for (const s2 of inner) {
+              await second.first().locator('button').filter({ hasText: s2 }).first().click();
+              await page.waitForTimeout(700);
+              await check(`Screen: ${t} → ${s} → ${s2}`);
+              visited++;
+            }
+          } else {
+            await check(`Screen: ${t} → ${s}`);
+            visited++;
+          }
         }
       }
       if (!visited) await check(`Screen: ${t}`);
@@ -471,6 +485,12 @@ async function main() {
     await settingsStep('Settings Activity lists the changes', async () => {
       await tab('Settings').click();
       await page.waitForTimeout(400);
+      // Settings pages are grouped: open Data first when it's a group tab.
+      const dataGroup = page.locator('.subtabs button').filter({ hasText: /^Data$/ }).first();
+      if (await dataGroup.count()) {
+        await dataGroup.click();
+        await page.waitForTimeout(400);
+      }
       await page.locator('.subtabs button').filter({ hasText: /^Activity history$/ }).first().click();
       await page.waitForTimeout(1200);
       const text = await page.getByTestId('settings-activity').innerText();

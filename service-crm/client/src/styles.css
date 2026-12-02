@@ -984,3 +984,199 @@ td.clickable-stat {
 .data-table td .link-btn {
   white-space: nowrap;
 }
+
+/* Home — "Today". */
+.home {
+  display: grid;
+  gap: 26px;
+}
+
+.home-heading {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.home-heading-sub {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-left: 8px;
+}
+
+.home-quiet {
+  font-size: 14px;
+  color: var(--ink-muted);
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.home-todo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 10px;
+}
+
+.home-todo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.home-todo-item:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.home-todo-item.tone-alert {
+  border-left-color: var(--alert);
+}
+
+.home-todo-item.tone-warn {
+  border-left-color: var(--warn);
+}
+
+.home-todo-count {
+  font-size: 24px;
+  font-weight: 600;
+  min-width: 34px;
+}
+
+.tone-alert .home-todo-count {
+  color: var(--alert);
+}
+
+.tone-warn .home-todo-count {
+  color: var(--warn);
+}
+
+.home-todo-text {
+  flex: 1;
+  font-size: 14px;
+}
+
+.home-todo-go {
+  color: var(--ink-muted);
+}
+
+.home-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 45%), 1fr));
+  gap: 10px;
+}
+
+.home-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.home-figure:hover {
+  border-color: var(--accent);
+}
+
+.home-figure-val {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.home-figure-label {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.home-figure-sub {
+  font-size: 12px;
+  color: var(--accent-dark);
+}
+
+.home-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* A second row of sub-tabs (e.g. the pages inside a Settings group). */
+.subtabs-second {
+  margin-top: -8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+.subtabs-second .subtab {
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
+
+/* Report summary figures in labelled groups; the key figures stand out. */
+.kpi-groups {
+  display: grid;
+  gap: 16px;
+}
+
+.kpi-group-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.kpi-key {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+/* Report filter bar: one action row under the filters. */
+.filter-actions {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.filter-actions-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Report tables: headings stay on one line, the table scrolls inside its
+   own box, and the first (name) column stays in view while it does. */
+.report-table th:first-child,
+.report-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  white-space: nowrap;
+  box-shadow: 1px 0 0 var(--border);
+}
+
+.report-table .trade-label {
+  white-space: nowrap;
+}

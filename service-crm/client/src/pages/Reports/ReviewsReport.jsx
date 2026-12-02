@@ -98,15 +98,21 @@ export default function ReviewsReport({ drilldown, setDrilldown }) {
           options={CLASSIFICATION_OPTIONS}
         />
         <FilterSelect label="Review link sent" value={draft.reviewLinkSent} onChange={(v) => patch({ reviewLinkSent: v })} options={['Yes', 'No']} />
-        <a className="btn btn-primary" href={api.reports.reviewsXlsxUrl(applied)}>
-          Export to Excel
-        </a>
-        <button className="btn" type="button" onClick={reset}>
-          Reset Filters
-        </button>
-        <button className="btn btn-primary" type="button" onClick={refresh} disabled={loading} style={{ marginLeft: 'auto' }}>
-          {loading ? 'Refreshing…' : 'Refresh Report'}
-        </button>
+        <div className="filter-actions">
+          <div className="filter-actions-group">
+            <button className="btn btn-primary" type="button" onClick={refresh} disabled={loading}>
+              {loading ? 'Refreshing…' : 'Refresh Report'}
+            </button>
+            <button className="btn" type="button" onClick={reset}>
+              Reset Filters
+            </button>
+          </div>
+          <div className="filter-actions-group filter-actions-right">
+            <a className="btn" href={api.reports.reviewsXlsxUrl(applied)}>
+              Export to Excel
+            </a>
+          </div>
+        </div>
       </div>
 
       {error && (
@@ -156,7 +162,7 @@ export default function ReviewsReport({ drilldown, setDrilldown }) {
               {byTechnician.length === 0 ? (
                 <div className="empty-state">No reviews in this range yet.</div>
               ) : (
-                <table className="data-table">
+                <table className="data-table report-table">
                   <thead>
                     <tr>
                       <th>Technician</th>

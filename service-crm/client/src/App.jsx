@@ -53,6 +53,16 @@ export default function App() {
   function setModule(id) {
     updateNav((prev) => ({ ...prev, module: id }));
   }
+  // Home's shortcuts: open a tab, optionally on one of its sub-tabs (and
+  // never in the middle of editing an old record).
+  function goTo(module, sub) {
+    updateNav((prev) => {
+      if (!sub) return { ...prev, module };
+      const slice = { ...prev[module], sub };
+      if ('editing' in slice) slice.editing = null;
+      return { ...prev, module, [module]: slice };
+    });
+  }
 
   // A single logical action (clicking "View job →") — one Back-stop, not
   // two: the module switch pushes the new history entry, and the target
@@ -122,7 +132,7 @@ export default function App() {
         </div>
 
         <ErrorBoundary key={activeModule} screen={activeModule}>
-        {activeModule === 'home' && <Home setModule={setModule} isAdmin={isAdmin} openMissingEntries={openMissingEntries} />}
+        {activeModule === 'home' && <Home isAdmin={isAdmin} goTo={goTo} openMissingEntries={openMissingEntries} />}
         {activeModule === 'calls' && (
           <CallsPage
             sub={nav.calls.sub}
