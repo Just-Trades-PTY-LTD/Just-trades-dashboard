@@ -68,12 +68,12 @@ test('JN 2287: preview shows exactly what changes; cancelling changes nothing; c
     const p = ok(await preview(server, j.id));
     const details = p.details.join('\n');
     assert.match(details, /Current qualification: Not Qualified/);
-    assert.match(details, /Current stored knock-back flag: Yes/);
-    assert.match(details, /Correct stored knock-back flag: No/);
+    assert.match(details, /Current stored knockback flag: Yes/);
+    assert.match(details, /Correct stored knockback flag: No/);
     assert.match(details, /Report figures affected: none/);
     assert.match(details, /Follow-ups affected: none/);
     assert.match(details, /Converted Later links affected: none/);
-    assert.deepEqual(p.changes, [`Change JN 2287 (visit 2026-05-01)'s stored knock-back flag from Yes to No`]);
+    assert.deepEqual(p.changes, [`Change JN 2287 (visit 2026-05-01)'s stored knockback flag from Yes to No`]);
     assert.equal(p.linkedChanges.length, 0);
     assert.deepEqual(dump(), before, 'previewing (then cancelling) changes nothing');
 

@@ -9,6 +9,8 @@ import FollowOnCorrectionDialog from '../../components/FollowOnCorrectionDialog.
 import { withInactiveLabel } from '../../lib/activeOptions.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import ArchiveDialog from '../../components/ArchiveDialog.jsx';
+import { fmtDate, fmtDateTime } from '../../lib/displayDate.js';
+import PhoneFilters, { countActive } from '../../components/PhoneFilters.jsx';
 
 const ENTRY_TYPES = [
   { id: 'new_job_no_sale', name: 'New Job — No Sale' },
@@ -135,7 +137,7 @@ function FollowUpCell({ entry, openFollowUp, onChanged, setNotice }) {
     return (
       <div style={{ marginTop: 4 }}>
         <button className="link-btn" style={{ fontSize: 11 }} onClick={() => openFollowUp(entry.activeFollowUp.id)} type="button">
-          Follow-up due {entry.activeFollowUp.dueDate} →
+          Follow-up due {fmtDate(entry.activeFollowUp.dueDate)} →
         </button>
       </div>
     );
@@ -382,7 +384,7 @@ export default function JobHistory({
     const n = res.entries;
     if (archiveRequest.linkQalSaleId) {
       setArchiveRequest(null);
-      setNotice('Quote Approved Later sale linked to its original knock-back job.');
+      setNotice('Quote Approved Later sale linked to its original knockback job.');
       onChanged();
       return;
     }
@@ -428,49 +430,51 @@ export default function JobHistory({
         )
       ) : (
         <>
-          <div className="panel" style={{ padding: 16, marginBottom: 12, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }} data-unsaved-ignore>
-            <DateField label="From" value={filters.from} onChange={(v) => patch({ from: v })} />
-            <DateField label="To" value={filters.to} onChange={(v) => patch({ to: v })} />
-            <FilterSelect
-              label="Technician"
-              value={filters.technicianId}
-              onChange={(v) => patch({ technicianId: v })}
-              options={withInactiveLabel(settings.technicians)}
-            />
-            <FilterSelect label="Trade" value={filters.tradeId} onChange={(v) => patch({ tradeId: v })} options={settings.trades} />
-            <FilterSelect label="Entry type" value={filters.entryType} onChange={(v) => patch({ entryType: v })} options={ENTRY_TYPES} />
-            <TextField
-              label="Job number"
-              placeholder="Original or New JN"
-              value={filters.jobNumber}
-              onChange={(v) => patch({ jobNumber: v })}
-              mono
-              maxWidth={160}
-            />
-            <TextField
-              label="Keyword search"
-              placeholder="Job #, suburb, comments…"
-              value={filters.q}
-              onChange={(v) => patch({ q: v })}
-              maxWidth={200}
-            />
-            <div style={{ paddingBottom: 8 }}>
-              <Checkbox label="Include archived" checked={filters.includeArchived} onChange={(v) => patch({ includeArchived: v })} />
-            </div>
-            <button className="btn" type="button" onClick={() => setFilters(emptyFilters())}>
-              Clear filters
-            </button>
-            <AdvancedFiltersToggle open={advancedOpen} onToggle={toggleAdvanced} activeCount={advancedActiveCount} />
-            {isAdmin && selectedKeys.size > 0 && (
-              <button className="btn btn-primary" type="button" onClick={archiveSelected}>
-                Archive selected ({selectedKeys.size})
+          <PhoneFilters activeCount={countActive(filters, emptyFilters())} summary={`${filtered.length} entries`}>
+            <div className="panel" style={{ padding: 16, marginBottom: 12, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }} data-unsaved-ignore>
+              <DateField label="From" value={filters.from} onChange={(v) => patch({ from: v })} />
+              <DateField label="To" value={filters.to} onChange={(v) => patch({ to: v })} />
+              <FilterSelect
+                label="Technician"
+                value={filters.technicianId}
+                onChange={(v) => patch({ technicianId: v })}
+                options={withInactiveLabel(settings.technicians)}
+              />
+              <FilterSelect label="Trade" value={filters.tradeId} onChange={(v) => patch({ tradeId: v })} options={settings.trades} />
+              <FilterSelect label="Entry type" value={filters.entryType} onChange={(v) => patch({ entryType: v })} options={ENTRY_TYPES} />
+              <TextField
+                label="Job number"
+                placeholder="Original or New JN"
+                value={filters.jobNumber}
+                onChange={(v) => patch({ jobNumber: v })}
+                mono
+                maxWidth={160}
+              />
+              <TextField
+                label="Keyword search"
+                placeholder="Job #, suburb, comments…"
+                value={filters.q}
+                onChange={(v) => patch({ q: v })}
+                maxWidth={200}
+              />
+              <div style={{ paddingBottom: 8 }}>
+                <Checkbox label="Include archived" checked={filters.includeArchived} onChange={(v) => patch({ includeArchived: v })} />
+              </div>
+              <button className="btn" type="button" onClick={() => setFilters(emptyFilters())}>
+                Clear filters
               </button>
-            )}
-            <a className="btn btn-primary" style={{ marginLeft: 'auto' }} href={api.tech.entriesXlsxUrl(filters)}>
-              Export to Excel
-            </a>
-            <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{filtered.length} entries</div>
-          </div>
+              <AdvancedFiltersToggle open={advancedOpen} onToggle={toggleAdvanced} activeCount={advancedActiveCount} />
+              {isAdmin && selectedKeys.size > 0 && (
+                <button className="btn btn-primary" type="button" onClick={archiveSelected}>
+                  Archive selected ({selectedKeys.size})
+                </button>
+              )}
+              <a className="btn btn-primary" style={{ marginLeft: 'auto' }} href={api.tech.entriesXlsxUrl(filters)}>
+                Export to Excel
+              </a>
+              <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{filtered.length} entries</div>
+            </div>
+          </PhoneFilters>
 
           {advancedOpen && (
             <div className="panel" style={{ padding: 16, marginBottom: 16 }} data-unsaved-ignore>
@@ -644,7 +648,7 @@ export default function JobHistory({
                           <input type="checkbox" data-unsaved-ignore checked={selectedKeys.has(key)} onChange={() => toggleSelected(key)} />
                         )}
                       </td>
-                      <td className="mono">{e.dateShown}</td>
+                      <td className="nowrap">{fmtDate(e.dateShown)}</td>
                       <td>
                         {e.entryLabel}
                         {e.archived ? ' (archived)' : ''}
@@ -737,7 +741,7 @@ export default function JobHistory({
                           <span className="badge badge-info">Not qualified</span>
                         )}
                         {e.kind === 'new_job_no_sale' && e.lead !== 'Not Qualified' && (!e.convertedLater || forceKnockbackLabel) && (
-                          <span className="badge badge-warn">Knock back{e.knockbackReasonName ? `: ${e.knockbackReasonName}` : ''}</span>
+                          <span className="badge badge-warn">Knockback{e.knockbackReasonName ? `: ${e.knockbackReasonName}` : ''}</span>
                         )}
                         {/* Older data only: a Sale Made job is always Qualified. Flagged, never corrected automatically. */}
                         {e.kind === 'new_job_sale_made' && e.lead === 'Not Qualified' && (
@@ -822,7 +826,7 @@ export default function JobHistory({
                         <td colSpan={11} style={{ background: 'var(--surface-2)', fontSize: 12 }}>
                           {history.map((h) => (
                             <div key={h.id} style={{ padding: '6px 4px' }}>
-                              <strong>{h.at}</strong> — {h.by}: {formatHistoryEntry(h)}
+                              <strong>{fmtDateTime(h.at)}</strong> — {h.by}: {formatHistoryEntry(h)}
                             </div>
                           ))}
                         </td>

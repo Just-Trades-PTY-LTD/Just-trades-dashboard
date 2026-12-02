@@ -29,7 +29,7 @@ const LABELS = {
   saleStatus: 'Converting sale',
   lead: 'Lead',
   saleMade: 'Sale made',
-  storedKnockback: 'Stored knock-back',
+  storedKnockback: 'Stored knockback',
   expectedKnockback: 'Should be',
   tradeDiffers: 'Trade differs',
   jobTypeDiffers: 'Job type differs',
@@ -96,7 +96,7 @@ function Check({ c, onAction }) {
                             <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Not available — review the conflict first</span>
                           ) : (
                             <button className="btn btn-sm" type="button" onClick={() => onAction({ knockbackFlagJobId: r.jobId })}>
-                              Correct knock-back flag…
+                              Correct knockback flag…
                             </button>
                           )}
                         </td>

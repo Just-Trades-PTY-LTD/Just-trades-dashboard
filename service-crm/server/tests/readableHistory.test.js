@@ -61,7 +61,7 @@ test('deleted linked items, money, coded values and the AroFlo reference read sa
       'Credited technician: Deleted technician (ID 99999) → Kurt',
       'Attending technician: — → Deleted technician (ID 424242)',
       'Sale value (ex GST): — → $3,718.00',
-      'Knock-back: No → Yes',
+      'Knockback: No → Yes',
       'Cancelled: — → Part of the work cancelled',
       'AroFlo invoice reference: recorded',
       'archived together with job Deleted job (ID 77777)',

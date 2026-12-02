@@ -16,6 +16,7 @@ import { textOnly } from '../../lib/textFields.js';
 import { useUnsavedChangesTracker } from '../../lib/unsavedChanges.js';
 import { nextLookupFill } from '../../lib/lookupFill.js';
 import { changeLead, switchNewJobKind, hasEnteredDetails, confirmMessage, NA } from '../../lib/leadTransitions.js';
+import { fmtDate, fmtDateTime } from '../../lib/displayDate.js';
 
 const ENTRY_TYPES = [
   ['new_job_no_sale', 'New Job — No Sale'],
@@ -241,7 +242,7 @@ function FollowOnBox({ jobNumber, source, alsoJob, confirmed, choseJob, onChoose
             <input type="radio" name="followon-choice" checked={!!choseJob} onChange={() => onChoose(null)} data-testid="followon-choose-job" />
             <span>
               The job entry: {alsoJob.trade}
-              {alsoJob.jobType ? ` — ${alsoJob.jobType}` : ''} · attended by {alsoJob.technician || '—'} on {alsoJob.visitDate} (a normal Quote
+              {alsoJob.jobType ? ` — ${alsoJob.jobType}` : ''} · attended by {alsoJob.technician || '—'} on {fmtDate(alsoJob.visitDate)} (a normal Quote
               Approved Later)
             </span>
           </label>
@@ -1202,7 +1203,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
       {isUpsell && (
         <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 6 }}>
           A different technician added extra work onto a job's existing invoice. Record only the additional upsell value (ex GST) —
-          never the full invoice value again. This never creates another Total/Qualified Job, Knock-back or Converted Later credit,
+          never the full invoice value again. This never creates another Total/Qualified Job, Knockback or Converted Later credit,
           and never changes the original job or technician's own figures.
         </div>
       )}
@@ -1213,8 +1214,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
       )}
       {isPendingCancellation && (
         <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 6 }}>
-          A job that was already sold and invoiced, now being cancelled/refunded while AroFlo processes the close-out. This does not
-          automatically change sales or bonus totals.
+          A job that was already sold and invoiced, now being cancelled/refunded while AroFlo processes the close-out.
         </div>
       )}
 
@@ -1452,14 +1452,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
 
       {isNewJob && (
         <div className="grid-form" style={{ marginTop: 14 }}>
-          <DateField label="Visit date *" value={form.visitDate} onChange={(v) => patch({ visitDate: v })} invalid={invalidFields.has('visitDate')} />
-          <SelectField
-            label="Technician *"
-            value={form.technicianId}
-            onChange={(v) => patch({ technicianId: v })}
-            options={settings.activeTechniciansFor(form.technicianId)}
-            invalid={invalidFields.has('technicianId')}
-          />
+          {/* Job Number first: Look up in AroFlo fills in most of the rest. */}
           <div className={`field${invalidFields.has('jobNumber') ? ' invalid' : ''}`}>
             <label>Job number (JN) *</label>
             <input
@@ -1480,7 +1473,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
             </button>
             {newJobDuplicateCheck?.found && (
               <div className="lookup-box lookup-missing">
-                Job Number {form.jobNumber} already exists (visit {newJobDuplicateCheck.visitDate}
+                Job Number {form.jobNumber} already exists (visit {fmtDate(newJobDuplicateCheck.visitDate)}
                 {newJobDuplicateCheck.trade ? ` — ${newJobDuplicateCheck.trade}` : ''}). If this is a follow-up on that job, use "Existing
                 Job — Quote Approved Later" or "Call Back" instead.
               </div>
@@ -1492,6 +1485,14 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
               return status && <div className={`lookup-box lookup-${status.tone}`}>{status.text}</div>;
             })()}
           </div>
+          <DateField label="Visit date *" value={form.visitDate} onChange={(v) => patch({ visitDate: v })} invalid={invalidFields.has('visitDate')} />
+          <SelectField
+            label="Technician *"
+            value={form.technicianId}
+            onChange={(v) => patch({ technicianId: v })}
+            options={settings.activeTechniciansFor(form.technicianId)}
+            invalid={invalidFields.has('technicianId')}
+          />
           <div className="field">
             <SuburbPicker value={form.suburb} onChange={(v) => patch({ suburb: v })} />
             {(!arofloResult?.suburb) && callLookup?.found && callLookup.suburb && form.suburb === callLookup.suburb && (
@@ -1699,7 +1700,12 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
               needs correcting.
             </div>
           )}
-          {isNewJob && (
+          {isNewJob && isSaleMade && !legacySaleMadeNotQualified && leadBlockedBy.length === 0 ? (
+            <div className="field" data-testid="lead-fixed">
+              <label>Lead</label>
+              <div style={{ fontSize: 13.5, padding: '8px 0' }}>Qualified (a Sale Made job is always Qualified)</div>
+            </div>
+          ) : isNewJob && (
             <div className="field">
               <SelectField
                 label="Lead *"
@@ -1716,9 +1722,6 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
                 <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
                   Lead can’t be changed on this job because it has {leadBlockedBy.join(' and ')}. That needs resolving separately first.
                 </div>
-              )}
-              {isSaleMade && !legacySaleMadeNotQualified && (
-                <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>A Sale Made job is always Qualified.</div>
               )}
               {legacySaleMadeNotQualified && (
                 <div className="lookup-box lookup-missing">
@@ -1756,17 +1759,17 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
             onChange={(v) => patch({ optionSheet: v })}
             disabled={isNotQualifiedNoSale && !isYesNo(form.optionSheet)}
           />
-          <div className="field">
-            <label>Knock back</label>
-            <select value={knockbackDisplay} disabled>
-              <option>{knockbackDisplay}</option>
-            </select>
-            <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-              {isNotQualifiedNoSale
-                ? 'N/A — a Not Qualified job is never a knock-back, and its N/A sheets don’t count towards any percentage.'
-                : 'Set automatically — only a No Sale entry with a Qualified lead counts as a knock-back.'}
+          {!isSaleMade && (
+            <div className="field" data-testid="knockback-fixed">
+              <label>Knockback</label>
+              <div style={{ fontSize: 13.5, padding: '8px 0' }}>{knockbackDisplay}</div>
+              <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                {isNotQualifiedNoSale
+                  ? 'N/A — a Not Qualified job is never a knockback, and its N/A sheets don’t count towards any percentage.'
+                  : 'Set automatically — only a No Sale entry with a Qualified lead counts as a knockback.'}
+              </div>
             </div>
-          </div>
+          )}
           {isNotQualifiedNoSale && (isYesNo(form.inspectionSheet) || isYesNo(form.optionSheet)) && (
             <div className="lookup-box lookup-missing" style={{ gridColumn: '1 / -1' }}>
               This Not Qualified job was saved before sheets were set to N/A, so it still shows{' '}
@@ -1781,7 +1784,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
           )}
           {!isSaleMade && (!isNotQualifiedNoSale || form.knockbackReasonId) && (
             <SelectField
-              label={isGenuineKnockback ? 'Reason for knock back *' : 'Reason for knock back'}
+              label={isGenuineKnockback ? 'Knockback reason *' : 'Knockback reason'}
               value={form.knockbackReasonId}
               onChange={(v) => patch({ knockbackReasonId: v })}
               options={settings.lists.knockback_reason}
@@ -1862,10 +1865,10 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
               <input className="mono" value={form.invoiceNumber} onChange={(e) => patch({ invoiceNumber: e.target.value })} />
             </div>
             <DateField label="Invoice creation date" value={form.invoiceDate} onChange={(v) => patch({ invoiceDate: v })} />
-            <NumberField label="Sale value (ex GST) ($)" value={form.saleValueExGst} onChange={(v) => patch({ saleValueExGst: v })} />
+            <NumberField label="Sale value (ex GST)" value={form.saleValueExGst} onChange={(v) => patch({ saleValueExGst: v })} />
           </div>
           <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 8 }}>
-            Bonus and sales reporting are based on this ex-GST amount and the invoice creation date — never the visit date.
+            Sales reporting is based on this ex-GST amount and the invoice creation date — never the visit date.
           </div>
         </div>
       )}
@@ -1883,7 +1886,7 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
               invalid={invalidFields.has('invoiceDate')}
             />
             <NumberField
-              label="Upsell value (ex GST) ($) *"
+              label="Upsell value (ex GST) *"
               value={form.saleValueExGst}
               onChange={(v) => patch({ saleValueExGst: v })}
             />
@@ -1954,7 +1957,7 @@ function PendingCancellationReadOnly({ entry, onClose, jumpToJN }) {
       <div className="lookup-box" style={{ marginTop: 10, border: '1px solid var(--border)', color: 'var(--ink)' }} data-testid="pc-readonly-where">
         Pending Cancellations are recorded and changed only on their call in the Calls tab (Cancellation → Pending Cancellation).
         {entry.linkedCall
-          ? ` Its call was logged ${String(entry.linkedCall.callAt || '').replace('T', ' ')}.`
+          ? ` Its call was logged ${fmtDateTime(entry.linkedCall.callAt)}.`
           : ' This cancellation has no call in the Calls tab, so it can only be viewed.'}{' '}
         {entry.linkedCall && jumpToJN && (
           <button type="button" className="btn btn-sm" onClick={() => jumpToJN('calls', entry.jobNumber)}>

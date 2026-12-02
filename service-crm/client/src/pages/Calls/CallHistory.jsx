@@ -8,6 +8,8 @@ import { contactMethodLabel, CONTACT_METHOD_OPTIONS } from '../../lib/contactMet
 import { withInactiveLabel } from '../../lib/activeOptions.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import ArchiveDialog from '../../components/ArchiveDialog.jsx';
+import { fmtDateTime } from '../../lib/displayDate.js';
+import PhoneFilters, { countActive } from '../../components/PhoneFilters.jsx';
 
 const CALL_TYPES = ['Lead', 'Not lead', 'Quote approved', 'Call back', 'Cancellation'];
 const CANCELLATION_TYPES = ['New Job Cancellation', 'Pending Cancellation'];
@@ -194,41 +196,43 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
         )
       ) : (
         <>
-          <div className="panel" style={{ padding: 16, marginBottom: 12, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }} data-unsaved-ignore>
-            <DateField label="From" value={filters.from} onChange={(v) => patch({ from: v })} />
-            <DateField label="To" value={filters.to} onChange={(v) => patch({ to: v })} />
-            <FilterSelect
-              label="Staff"
-              value={filters.handledByUserId}
-              onChange={(v) => patch({ handledByUserId: v })}
-              options={withInactiveLabel(settings.staffAll)}
-            />
-            <FilterSelect label="Call type" value={filters.callType} onChange={(v) => patch({ callType: v })} options={CALL_TYPES} />
-            <TextField label="Job number" value={filters.jobNumber} onChange={(v) => patch({ jobNumber: v })} mono maxWidth={160} />
-            <TextField
-              label="Keyword search"
-              placeholder="Job #, suburb, notes…"
-              value={filters.q}
-              onChange={(v) => patch({ q: v })}
-              maxWidth={200}
-            />
-            <div style={{ paddingBottom: 8 }}>
-              <Checkbox label="Include archived" checked={filters.includeArchived} onChange={(v) => patch({ includeArchived: v })} />
-            </div>
-            <button className="btn" type="button" onClick={() => setFilters(emptyFilters())}>
-              Clear filters
-            </button>
-            <AdvancedFiltersToggle open={advancedOpen} onToggle={toggleAdvanced} activeCount={advancedActiveCount} />
-            {isAdmin && selectedIds.size > 0 && (
-              <button className="btn btn-primary" type="button" onClick={archiveSelected}>
-                Archive selected ({selectedIds.size})
+          <PhoneFilters activeCount={countActive(filters, emptyFilters())} summary={`${filtered.length} calls`}>
+            <div className="panel" style={{ padding: 16, marginBottom: 12, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }} data-unsaved-ignore>
+              <DateField label="From" value={filters.from} onChange={(v) => patch({ from: v })} />
+              <DateField label="To" value={filters.to} onChange={(v) => patch({ to: v })} />
+              <FilterSelect
+                label="Staff"
+                value={filters.handledByUserId}
+                onChange={(v) => patch({ handledByUserId: v })}
+                options={withInactiveLabel(settings.staffAll)}
+              />
+              <FilterSelect label="Call type" value={filters.callType} onChange={(v) => patch({ callType: v })} options={CALL_TYPES} />
+              <TextField label="Job number" value={filters.jobNumber} onChange={(v) => patch({ jobNumber: v })} mono maxWidth={160} />
+              <TextField
+                label="Keyword search"
+                placeholder="Job #, suburb, notes…"
+                value={filters.q}
+                onChange={(v) => patch({ q: v })}
+                maxWidth={200}
+              />
+              <div style={{ paddingBottom: 8 }}>
+                <Checkbox label="Include archived" checked={filters.includeArchived} onChange={(v) => patch({ includeArchived: v })} />
+              </div>
+              <button className="btn" type="button" onClick={() => setFilters(emptyFilters())}>
+                Clear filters
               </button>
-            )}
-            <a className="btn btn-primary" style={{ marginLeft: 'auto' }} href={api.calls.exportXlsxUrl(filters)}>
-              Export to Excel
-            </a>
-            <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{filtered.length} calls</div>
-          </div>
+              <AdvancedFiltersToggle open={advancedOpen} onToggle={toggleAdvanced} activeCount={advancedActiveCount} />
+              {isAdmin && selectedIds.size > 0 && (
+                <button className="btn btn-primary" type="button" onClick={archiveSelected}>
+                  Archive selected ({selectedIds.size})
+                </button>
+              )}
+              <a className="btn btn-primary" style={{ marginLeft: 'auto' }} href={api.calls.exportXlsxUrl(filters)}>
+                Export to Excel
+              </a>
+              <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{filtered.length} calls</div>
+            </div>
+          </PhoneFilters>
 
           {advancedOpen && (
             <div className="panel" style={{ padding: 16, marginBottom: 16 }} data-unsaved-ignore>
@@ -333,7 +337,7 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
                         <input type="checkbox" data-unsaved-ignore checked={selectedIds.has(c.id)} onChange={() => toggleSelected(c.id)} />
                       )}
                     </td>
-                    <td className="mono">{(c.callAt || '').replace('T', ' ')}</td>
+                    <td className="nowrap">{fmtDateTime(c.callAt)}</td>
                     <td>{contactMethodLabel(c.direction)}</td>
                     <td>{c.handledByName || '—'}</td>
                     <td>
@@ -403,7 +407,7 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
                       <td colSpan={11} style={{ background: 'var(--surface-2)', fontSize: 12 }}>
                         {history.map((h) => (
                           <div key={h.id} style={{ padding: '6px 4px' }}>
-                            <strong>{h.at}</strong> — {h.by}: {formatHistoryEntry(h)}
+                            <strong>{fmtDateTime(h.at)}</strong> — {h.by}: {formatHistoryEntry(h)}
                           </div>
                         ))}
                       </td>

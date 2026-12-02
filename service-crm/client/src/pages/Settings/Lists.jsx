@@ -9,7 +9,7 @@ const LIST_CATEGORIES = [
   ['lead_source', 'Lead sources'],
   ['not_booked_reason', 'Not-booked reasons'],
   ['new_job_cancellation_reason', 'New Job Cancellation reasons (booked, cancelled before attending)'],
-  ['knockback_reason', 'Knock-back reasons'],
+  ['knockback_reason', 'Knockback reasons'],
   ['callback_reason', 'Call back reasons'],
   ['pending_cancellation_reason', 'Pending Cancellation reasons (sold, cancelled before completing)'],
 ];

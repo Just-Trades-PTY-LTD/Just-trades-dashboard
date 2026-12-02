@@ -5,6 +5,7 @@ import { DateField, FilterSelect } from '../../components/Fields.jsx';
 import { formatHistoryEntry } from '../../lib/audit.js';
 import { withInactiveLabel } from '../../lib/activeOptions.js';
 import SettingsActivity from './SettingsActivity.jsx';
+import { fmtDateTime } from '../../lib/displayDate.js';
 
 const ENTITY_TYPES = [
   { id: 'call', name: 'Call' },
@@ -70,7 +71,7 @@ export default function Activity() {
             <tbody>
               {data.rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="mono">{(r.at || '').replace('T', ' ')}</td>
+                  <td className="nowrap">{fmtDateTime(r.at)}</td>
                   <td>{r.by}</td>
                   <td>
                     {r.action === 'created' ? (

@@ -154,6 +154,8 @@ export function DateRangePresetSelect({ value, onChange, options, style }) {
 // rather than a native multi-select <select> — much easier to use correctly
 // on both desktop and touch, and every selection is visible at a glance
 // rather than hidden behind a ctrl/cmd-click convention few people know.
+// Several-choice picker shown as tap buttons ("chips") in one wrapping row —
+// tap to select, tap again to unselect. Selected chips are filled and ticked.
 export function MultiSelectField({ label, value, onChange, options }) {
   const selected = new Set((value || []).map(String));
   function toggle(id) {
@@ -166,28 +168,25 @@ export function MultiSelectField({ label, value, onChange, options }) {
   return (
     <div className="field">
       {label && <label>{label}</label>}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-          border: '1px solid var(--border)',
-          borderRadius: 6,
-          padding: 10,
-          maxHeight: 220,
-          overflowY: 'auto',
-          background: 'var(--surface)',
-        }}
-      >
+      <div className="chip-row" role="group" aria-label={label}>
         {options.length === 0 ? (
           <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>No technicians available.</span>
         ) : (
-          options.map((o) => (
-            <label key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, cursor: 'pointer' }}>
-              <input type="checkbox" checked={selected.has(String(o.id))} onChange={() => toggle(o.id)} style={{ width: 'auto' }} />
-              {o.name}
-            </label>
-          ))
+          options.map((o) => {
+            const on = selected.has(String(o.id));
+            return (
+              <button
+                key={o.id}
+                type="button"
+                className={`chip${on ? ' chip-on' : ''}`}
+                aria-pressed={on}
+                onClick={() => toggle(o.id)}
+              >
+                {on ? '✓ ' : ''}
+                {o.name}
+              </button>
+            );
+          })
         )}
       </div>
     </div>

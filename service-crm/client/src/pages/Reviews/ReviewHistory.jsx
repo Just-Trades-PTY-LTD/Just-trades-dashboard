@@ -3,6 +3,8 @@ import { useSettings } from '../../lib/SettingsContext.jsx';
 import { usePersistentFilters } from '../../lib/usePersistentFilters.js';
 import { DateField, FilterSelect, TextField } from '../../components/Fields.jsx';
 import { withInactiveLabel } from '../../lib/activeOptions.js';
+import { fmtDate, fmtDateTime } from '../../lib/displayDate.js';
+import PhoneFilters, { countActive } from '../../components/PhoneFilters.jsx';
 
 const RATING_OPTIONS = [
   { id: '5', name: '5 stars' },
@@ -61,36 +63,38 @@ export default function ReviewHistory({ rows, loading, onEdit, embedded }) {
   return (
     <div>
       {!embedded && (
-        <div className="panel" style={{ padding: 16, marginBottom: 12, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }} data-unsaved-ignore>
-          <DateField label="From" value={filters.from} onChange={(v) => patch({ from: v })} />
-          <DateField label="To" value={filters.to} onChange={(v) => patch({ to: v })} />
-          <FilterSelect
-            label="Technician"
-            value={filters.technicianId}
-            onChange={(v) => patch({ technicianId: v })}
-            options={withInactiveLabel(settings.technicians)}
-          />
-          <FilterSelect label="Star rating" value={filters.rating} onChange={(v) => patch({ rating: v, ratingClass: '' })} options={RATING_OPTIONS} />
-          <FilterSelect
-            label="Classification"
-            value={filters.ratingClass}
-            onChange={(v) => patch({ ratingClass: v, rating: '' })}
-            options={CLASSIFICATION_OPTIONS}
-          />
-          <FilterSelect label="Review link sent" value={filters.reviewLinkSent} onChange={(v) => patch({ reviewLinkSent: v })} options={['Yes', 'No']} />
-          <TextField label="Job number" value={filters.jobNumber} onChange={(v) => patch({ jobNumber: v })} mono maxWidth={160} />
-          <TextField
-            label="Keyword search"
-            placeholder="Job #, notes, technician…"
-            value={filters.q}
-            onChange={(v) => patch({ q: v })}
-            maxWidth={220}
-          />
-          <button className="btn" type="button" onClick={() => setFilters(emptyFilters())}>
-            Clear filters
-          </button>
-          <div style={{ fontSize: 13, color: 'var(--ink-muted)', marginLeft: 'auto' }}>{filtered.length} reviews</div>
-        </div>
+        <PhoneFilters activeCount={countActive(filters, emptyFilters())} summary={`${filtered.length} reviews`}>
+          <div className="panel" style={{ padding: 16, marginBottom: 12, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }} data-unsaved-ignore>
+            <DateField label="From" value={filters.from} onChange={(v) => patch({ from: v })} />
+            <DateField label="To" value={filters.to} onChange={(v) => patch({ to: v })} />
+            <FilterSelect
+              label="Technician"
+              value={filters.technicianId}
+              onChange={(v) => patch({ technicianId: v })}
+              options={withInactiveLabel(settings.technicians)}
+            />
+            <FilterSelect label="Star rating" value={filters.rating} onChange={(v) => patch({ rating: v, ratingClass: '' })} options={RATING_OPTIONS} />
+            <FilterSelect
+              label="Classification"
+              value={filters.ratingClass}
+              onChange={(v) => patch({ ratingClass: v, rating: '' })}
+              options={CLASSIFICATION_OPTIONS}
+            />
+            <FilterSelect label="Review link sent" value={filters.reviewLinkSent} onChange={(v) => patch({ reviewLinkSent: v })} options={['Yes', 'No']} />
+            <TextField label="Job number" value={filters.jobNumber} onChange={(v) => patch({ jobNumber: v })} mono maxWidth={160} />
+            <TextField
+              label="Keyword search"
+              placeholder="Job #, notes, technician…"
+              value={filters.q}
+              onChange={(v) => patch({ q: v })}
+              maxWidth={220}
+            />
+            <button className="btn" type="button" onClick={() => setFilters(emptyFilters())}>
+              Clear filters
+            </button>
+            <div style={{ fontSize: 13, color: 'var(--ink-muted)', marginLeft: 'auto' }}>{filtered.length} reviews</div>
+          </div>
+        </PhoneFilters>
       )}
 
       <div className="panel table-scroll">
@@ -117,7 +121,7 @@ export default function ReviewHistory({ rows, loading, onEdit, embedded }) {
             <tbody>
               {filtered.map((r) => (
                 <tr key={r.id}>
-                  <td className="mono">{r.reviewDate}</td>
+                  <td className="nowrap">{fmtDate(r.reviewDate)}</td>
                   <td>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</td>
                   <td>
                     <span className={`badge ${classificationBadgeClass(r.classification)}`}>{r.classification}</span>
@@ -134,7 +138,7 @@ export default function ReviewHistory({ rows, loading, onEdit, embedded }) {
                       <>
                         {r.lastEditedByName}
                         <div className="mono" style={{ fontSize: 11 }}>
-                          {r.updatedAt}
+                          {fmtDateTime(r.updatedAt)}
                         </div>
                       </>
                     ) : (

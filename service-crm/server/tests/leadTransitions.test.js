@@ -42,7 +42,7 @@ test('Qualified -> Not Qualified that replaces answers lists every one for confi
     { reasonName: 'Price' },
   );
   assert.equal(lost.length, 4);
-  assert.match(lost.join(' | '), /Inspection Sheet \(currently Yes\).*Option Sheet \(currently No\).*Reason for knock back \(Price\).*follow-up reminder/);
+  assert.match(lost.join(' | '), /Inspection Sheet \(currently Yes\).*Option Sheet \(currently No\).*Knockback reason \(Price\).*follow-up reminder/);
   assert.deepEqual([next.inspectionSheet, next.optionSheet, next.knockbackReasonId, next.followUpRequired], ['N/A', 'N/A', '', false]);
 });
 
@@ -76,7 +76,7 @@ test('Not Qualified No Sale -> Sale Made: Lead becomes Qualified, N/A returns to
 test('Qualified No Sale -> Sale Made keeps Yes/No answers; a knock-back reason needs confirming', () => {
   const f = noSale({ lead: 'Qualified', inspectionSheet: 'Yes', optionSheet: 'No', knockbackReasonId: 5 });
   const { next, lost } = switchNewJobKind(f, 'new_job_sale_made', { emptyForm, reasonName: 'Price' });
-  assert.deepEqual(lost, ['Reason for knock back (Price) will be cleared']);
+  assert.deepEqual(lost, ['Knockback reason (Price) will be cleared']);
   assert.deepEqual([next.inspectionSheet, next.optionSheet, next.knockbackReasonId, next.lead], ['Yes', 'No', '', 'Qualified']);
 });
 

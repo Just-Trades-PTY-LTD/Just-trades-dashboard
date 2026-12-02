@@ -464,7 +464,7 @@ test('link an unlinked Quote Approved Later sale: preview changes nothing, apply
     assert.equal(preview.entries, 1);
     assert.equal(preview.linkedChanges.length, 1);
     assert.match(preview.changes.join('\n'), /Mark JN L-1 .*"Converted later" by this sale/);
-    assert.match(preview.changes.join('\n'), /correct its stored knock-back flag from No to Yes/);
+    assert.match(preview.changes.join('\n'), /correct its stored knockback flag from No to Yes/);
     assert.match(preview.notes.join(), /counts as "Converted later" in reports/);
 
     const noToken = await server.request('POST', '/archive/link-qal/apply', { saleId: q.id });

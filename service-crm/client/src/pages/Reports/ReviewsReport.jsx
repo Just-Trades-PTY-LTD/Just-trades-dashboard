@@ -118,7 +118,7 @@ export default function ReviewsReport({ drilldown, setDrilldown }) {
       <div style={{ marginBottom: 20 }}>
         <AdjustableSection id="kpis" title="Summary figures" defaultSize="md" layout={layout}>
           {(cfg) => (
-            <div className="grid-cards" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
+            <div className="grid-cards kpi-grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
               {kpiRows.map(([label, val, metric]) => (
                 <div
                   key={label}

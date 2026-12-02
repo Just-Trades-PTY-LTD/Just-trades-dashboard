@@ -186,7 +186,7 @@ export function planArchive(kind, id, archived) {
         id: job.id,
         set: { converted_later: 0, converted_by_sale_id: null },
         audit: { knockback: { from: 'Converted (quote approved later)', to: 'Yes' }, converted_by_sale: { from: row.id, to: null } },
-        description: `Undo the "Converted later" this sale gave JN ${job.job_number}, so it counts as a knock-back again`,
+        description: `Undo the "Converted later" this sale gave JN ${job.job_number}, so it counts as a knockback again`,
       });
     }
     if (get('SELECT 1 FROM follow_ups WHERE closed_by_sale_id = ?', [row.id])) notes.push(`JN ${row.job_number}: a follow-up this sale closed stays closed.`);
@@ -208,7 +208,7 @@ export function planArchive(kind, id, archived) {
         });
       } else {
         notes.push(
-          `JN ${job?.job_number ?? '(deleted job)'} is not marked "Converted later" again: it is no longer an active, unconverted Qualified No Sale knock-back.`
+          `JN ${job?.job_number ?? '(deleted job)'} is not marked "Converted later" again: it is no longer an active, unconverted Qualified No Sale knockback.`
         );
       }
     }
@@ -382,13 +382,13 @@ export function planLinkQal(saleId) {
   // why such a sale didn't link when it was saved.
   if (job.archived || job.lead !== 'Qualified' || job.had_sale_at_visit) {
     throw new ArchiveError(
-      `Can't link: ${jn} is not currently an active, Qualified, New Job — No Sale knock-back. Correct the job first if it should be. Nothing was changed.`
+      `Can't link: ${jn} is not currently an active, Qualified, New Job — No Sale knockback. Correct the job first if it should be. Nothing was changed.`
     );
   }
   if (sale.date_logged && job.visit_date && String(job.visit_date) > String(sale.date_logged)) {
     throw new ArchiveError(`Can't link: ${jn} is dated after this sale (${sale.date_logged}), so it can't be the job the sale converted. Nothing was changed.`);
   }
-  const notes = [`After linking, JN ${job.job_number} counts as "Converted later" in reports instead of as an unconverted knock-back.`];
+  const notes = [`After linking, JN ${job.job_number} counts as "Converted later" in reports instead of as an unconverted knockback.`];
   if (get("SELECT 1 FROM follow_ups WHERE job_id = ? AND status = 'active'", [job.id])) {
     notes.push(`JN ${job.job_number}: its open follow-up is not changed — close it yourself if the quote was approved.`);
   }
@@ -402,7 +402,7 @@ export function planLinkQal(saleId) {
         id: sale.id,
         set: {},
         audit: { conversion_linked_to_job: { from: null, to: job.id } },
-        description: `Link ${label} to its original knock-back job`,
+        description: `Link ${label} to its original knockback job`,
       },
       {
         entity: 'job',
@@ -413,7 +413,7 @@ export function planLinkQal(saleId) {
           converted_by_sale: { from: null, to: sale.id },
         },
         description: `Mark ${jn} "Converted later" by this sale${
-          job.knockback ? '' : ' (and correct its stored knock-back flag from No to Yes, which it should already be as a Qualified No Sale job)'
+          job.knockback ? '' : ' (and correct its stored knockback flag from No to Yes, which it should already be as a Qualified No Sale job)'
         }`,
       },
     ],
@@ -462,12 +462,12 @@ export function planKnockbackFlag(jobId) {
   }
   const expected = !job.had_sale_at_visit && job.lead === 'Qualified' ? 1 : 0;
   if ((job.knockback ? 1 : 0) === expected) {
-    throw new ArchiveError(`${jn}'s stored knock-back flag is already correct (${yesNo(expected)}). Nothing to correct.`);
+    throw new ArchiveError(`${jn}'s stored knockback flag is already correct (${yesNo(expected)}). Nothing to correct.`);
   }
   const conflicts = knockbackFlagConflicts(job);
   if (conflicts.length) {
     throw new ArchiveError(
-      `Can't correct ${jn}'s knock-back flag because it has ${conflicts.join(' and ')}. Please review that separately — nothing was changed.`,
+      `Can't correct ${jn}'s knockback flag because it has ${conflicts.join(' and ')}. Please review that separately — nothing was changed.`,
       409
     );
   }
@@ -479,9 +479,9 @@ export function planKnockbackFlag(jobId) {
     details: [
       `Job: ${jn}, New Job — ${visit}`,
       `Current qualification: ${job.lead}`,
-      `Current stored knock-back flag: ${yesNo(job.knockback)}`,
-      `Correct stored knock-back flag: ${yesNo(expected)}`,
-      `Report figures affected: none — knock-back, conversion and converted-later figures are worked out from Lead, not this flag. (Only a report or Job History filtered by "Knockback" will now list this job under "${yesNo(expected)}" instead of "${yesNo(job.knockback)}".)`,
+      `Current stored knockback flag: ${yesNo(job.knockback)}`,
+      `Correct stored knockback flag: ${yesNo(expected)}`,
+      `Report figures affected: none — knockback, conversion and converted-later figures are worked out from Lead, not this flag. (Only a report or Job History filtered by "Knockback" will now list this job under "${yesNo(expected)}" instead of "${yesNo(job.knockback)}".)`,
       'Follow-ups affected: none (this job has no open follow-up)',
       'Converted Later links affected: none (this job has none)',
       'Lead, sheets, technician, dates, reasons and every other field: unchanged',
@@ -492,7 +492,7 @@ export function planKnockbackFlag(jobId) {
         id: job.id,
         set: { knockback: expected },
         audit: { stored_knockback_flag: { from: yesNo(job.knockback), to: yesNo(expected) } },
-        description: `Change ${jn}'s stored knock-back flag from ${yesNo(job.knockback)} to ${yesNo(expected)}`,
+        description: `Change ${jn}'s stored knockback flag from ${yesNo(job.knockback)} to ${yesNo(expected)}`,
       },
     ],
     notes: [],

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { FilterSelect } from '../../components/Fields.jsx';
+import { fmtDateTime } from '../../lib/displayDate.js';
 
 // Settings & accounts changes: Lists, Trades, Job types, technicians, staff
 // accounts and CRM settings. Read-only.
@@ -32,7 +33,7 @@ const LIST_NAMES = {
   lead_source: 'Lead sources',
   not_booked_reason: 'Not-booked reasons',
   new_job_cancellation_reason: 'New Job Cancellation reasons',
-  knockback_reason: 'Knock-back reasons',
+  knockback_reason: 'Knockback reasons',
   callback_reason: 'Call back reasons',
   pending_cancellation_reason: 'Pending Cancellation reasons',
 };
@@ -81,7 +82,7 @@ export default function SettingsActivity() {
             <tbody>
               {data.rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="mono">{(r.at || '').replace('T', ' ')}</td>
+                  <td className="nowrap">{fmtDateTime(r.at)}</td>
                   <td>{r.by}</td>
                   <td>
                     <span className="badge badge-info">{ACTIONS[r.action] || r.action}</span>

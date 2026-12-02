@@ -16,7 +16,7 @@ export function changeLead(form, lead, { reasonName } = {}) {
     const lost = [];
     if (isYesNo(form.inspectionSheet)) lost.push(`Inspection Sheet (currently ${form.inspectionSheet}) will be set to N/A`);
     if (isYesNo(form.optionSheet)) lost.push(`Option Sheet (currently ${form.optionSheet}) will be set to N/A`);
-    if (form.knockbackReasonId) lost.push(`Reason for knock back (${reasonName || 'selected'}) will be cleared`);
+    if (form.knockbackReasonId) lost.push(`Knockback reason (${reasonName || 'selected'}) will be cleared`);
     if (form.followUpRequired) lost.push('the follow-up reminder will be removed');
     return {
       lost,
@@ -46,7 +46,7 @@ export function switchNewJobKind(form, kind, { reasonName, emptyForm } = {}) {
   const lost = [];
   if (kind === SALE_MADE) {
     if (form.lead === 'Not Qualified') lost.push('Lead will change from Not Qualified to Qualified (a Sale Made job is always Qualified)');
-    if (form.knockbackReasonId) lost.push(`Reason for knock back (${reasonName || 'selected'}) will be cleared`);
+    if (form.knockbackReasonId) lost.push(`Knockback reason (${reasonName || 'selected'}) will be cleared`);
     if (form.followUpRequired) lost.push('the follow-up reminder will be removed');
     const wasNotQualified = form.lead === 'Not Qualified';
     return {

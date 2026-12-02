@@ -6,6 +6,7 @@ import JobHistory from '../pages/TechSales/JobHistory.jsx';
 import LogEntry from '../pages/TechSales/LogEntry.jsx';
 import ReviewHistory from '../pages/Reviews/ReviewHistory.jsx';
 import LogReview from '../pages/Reviews/LogReview.jsx';
+import { fmtDate } from '../lib/displayDate.js';
 
 // Opens as an overlay ON TOP of a report — the report page underneath is
 // never unmounted, so its filters, its AdjustableSection layout and its
@@ -121,10 +122,10 @@ export default function DrilldownModal({ kind, params, jumpToJN, jumpToJobId, on
                   {data.offsets.map((o) => (
                     <tr key={o.saleId}>
                       <td>
-                        {o.invoiceNumber} ({o.invoiceDate})
+                        {o.invoiceNumber} ({fmtDate(o.invoiceDate)})
                       </td>
                       <td>
-                        {o.technician} — week of {o.week}
+                        {o.technician} — week of {fmtDate(o.week)}
                       </td>
                       <td>{o.linkedJob ? `JN ${o.linkedJob.jobNumber} — ${o.linkedJob.category}` : 'None'}</td>
                       <td>
