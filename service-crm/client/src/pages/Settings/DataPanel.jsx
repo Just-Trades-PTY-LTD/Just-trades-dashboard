@@ -116,7 +116,7 @@ export default function DataPanel() {
           Export calls (CSV)
         </a>
         <a className="btn" href={api.export.techCsvUrl()}>
-          Export technician &amp; sales (CSV)
+          Export jobs &amp; sales (CSV)
         </a>
         <a className="btn btn-primary" href={api.export.backupUrl()}>
           Export full backup (JSON)

@@ -158,21 +158,22 @@ export default function CallsReport({ jumpToJN, drilldown, setDrilldown }) {
           onChange={(v) => patch({ leadSourceId: v })}
           options={withUnassigned(settings.lists.lead_source)}
         />
-        <a className="btn btn-primary" href={api.reports.callsXlsxUrl(applied)}>
-          Export to Excel
-        </a>
-        <button className="btn" type="button" onClick={reset}>
-          Reset Filters
-        </button>
-        <AdvancedFiltersToggle open={advancedOpen} onToggle={() => setAdvancedOpen((o) => !o)} activeCount={advancedActiveCount} />
-        {/* Refresh Report is the button used most often, so it always stays
-            pinned to the far right of its row — marginLeft: auto here rather
-            than on Export to Excel (which moved earlier to make room for the
-            Trade filter) — and still lands on the far right of whichever
-            line it wraps to on a narrow screen. */}
-        <button className="btn btn-primary" type="button" onClick={refresh} disabled={loading} style={{ marginLeft: 'auto' }}>
-          {loading ? 'Refreshing…' : 'Refresh Report'}
-        </button>
+        <div className="filter-actions">
+          <div className="filter-actions-group">
+            <button className="btn btn-primary" type="button" onClick={refresh} disabled={loading}>
+              {loading ? 'Refreshing…' : 'Refresh Report'}
+            </button>
+            <button className="btn" type="button" onClick={reset}>
+              Reset Filters
+            </button>
+            <AdvancedFiltersToggle open={advancedOpen} onToggle={() => setAdvancedOpen((o) => !o)} activeCount={advancedActiveCount} />
+          </div>
+          <div className="filter-actions-group filter-actions-right">
+            <a className="btn" href={api.reports.callsXlsxUrl(applied)}>
+              Export to Excel
+            </a>
+          </div>
+        </div>
       </div>
 
       {advancedOpen && (
@@ -398,7 +399,7 @@ export default function CallsReport({ jumpToJN, drilldown, setDrilldown }) {
           <AdjustableSection id="byStaff" title="By staff" defaultSize="lg" layout={layout}>
             {(cfg) => (
               <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
-                <table className="data-table">
+                <table className="data-table report-table">
                   <thead>
                     <tr>
                       <th>Staff</th>
@@ -453,7 +454,7 @@ export default function CallsReport({ jumpToJN, drilldown, setDrilldown }) {
           <AdjustableSection id="leadsByCategory" title="Leads by Marketing Category" defaultSize="lg" layout={layout}>
             {(cfg) => (
               <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
-                <table className="data-table">
+                <table className="data-table report-table">
                   <thead>
                     <tr>
                       <th>Marketing Category</th>

@@ -14,6 +14,20 @@ import { useSessionState } from '../../lib/useSessionState.js';
 import { withInactiveLabel } from '../../lib/activeOptions.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 
+// Summary figures, grouped. 'KB' stands for the Knockbacks card, whose label
+// depends on the view (Adjusted Knockbacks, or Knockbacks for technicians).
+const KPI_GROUPS = [
+  { id: 'jobs', title: 'Jobs', labels: ['Total Jobs', 'Qualified Jobs', 'Unqualified Jobs', 'Call backs'] },
+  {
+    id: 'sales',
+    title: 'Sales (ex GST)',
+    labels: ['Sales (invoices)', 'Total sale value', 'Average sale', 'Upsells', 'Upsell value', 'Pending cancellations'],
+  },
+  { id: 'conversion', title: 'Knockbacks & conversion', labels: ['Conversion %', 'Actual Knockbacks', 'Converted Later', 'KB'] },
+  { id: 'sheets', title: 'Sheets', labels: ['Inspection sheet completion', 'Option sheet completion'] },
+];
+const KEY_FIGURES = new Set(['Total Jobs', 'Sales (invoices)', 'Total sale value', 'Conversion %']);
+
 const YES_NO = ['Yes', 'No'];
 const ENTRY_TYPES = [
   { id: 'new_job_no_sale', name: 'New Job — No Sale' },
@@ -227,21 +241,26 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
     ['Actual Knockbacks', company.actualKnockbacks, 'actualKnockbacks'],
     [KB, company.adjustedKnockbacks, null, KB_TIP],
     ['Conversion %', `${(company.bonusConversionRate ?? 0).toFixed(2)}%`, null, CONV_TIP],
-    ['Total sale value (ex GST)', money(company.totalSaleExGst), 'totalSaleExGst'],
-    ['Average sale (ex GST)', money(company.avgSaleExGst), 'avgSaleExGst'],
+    ['Total sale value', money(company.totalSaleExGst), 'totalSaleExGst'],
+    ['Average sale', money(company.avgSaleExGst), 'avgSaleExGst'],
     // Reported separately from Sales/Value above — never folded into either
     // figure's own count, never treated as an attended job or a qualified
     // lead (see services/reports.js's computeMetrics()). Total sale value
     // above already includes Upsell value; Average sale deliberately never
     // does.
     ['Upsells', company.upsellsCount, 'upsellsCount'],
-    ['Upsell value (ex GST)', money(company.upsellValueExGst), 'upsellValueExGst'],
+    ['Upsell value', money(company.upsellValueExGst), 'upsellValueExGst'],
     ['Unqualified Jobs', company.unqualifiedJobs, 'unqualifiedJobs'],
     ['Call backs', company.callBacks, 'callBacks'],
     ['Pending cancellations', company.pendingCancellations, 'pendingCancellations'],
     ['Inspection sheet completion', rateLabel(company.inspectionRate), 'inspectionRate'],
     ['Option sheet completion', rateLabel(company.optionRate), 'optionRate'],
   ].filter(([, , metric]) => !(simplified && HIDDEN_IN_TECHNICIAN_VIEW.has(metric)));
+  // Shown as four labelled rows, with the four key figures larger. Same
+  // figures as before — only grouped.
+  const kpiGroups = KPI_GROUPS.map((g) => ({ ...g, cards: kpiRows.filter(([label]) => g.labels.includes(label === KB ? 'KB' : label)) })).filter(
+    (g) => g.cards.length
+  );
 
   return (
     <div className={access.technician ? 'report-readonly' : undefined}>
@@ -291,56 +310,59 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
             options={withUnassigned(settings.lists.lead_source)}
           />
         )}
-        {!access.technician && (
-          <a
-            className="btn btn-primary"
-            href={api.reports.techXlsxUrl({
-              ...applied,
-              // The Knockback Reasons tracker's own Trade/Reason filters
-              // (kbr-prefixed so they can never collide with or override the
-              // report's own above) — see routes/reports.js's /tech.xlsx. Its
-              // date range AND technician are deliberately NOT independent:
-              // kbrFrom/kbrTo/kbrTechnicianId are always this report's own
-              // currently applied from/to/technicianId, exactly like every
-              // other section of this export, so the Knockback Reasons sheets
-              // can never show a different reporting period or technician
-              // from the rest of the workbook.
-              kbrFrom: applied.from,
-              kbrTo: applied.to,
-              kbrTechnicianId: applied.technicianId,
-              kbrTradeId: knockbackReasonsFilters.tradeId,
-              kbrReasonId: knockbackReasonsFilters.reasonId,
-            })}
-          >
-            Export to Excel
-          </a>
-        )}
-        <button className="btn" type="button" onClick={reset}>
-          Reset Filters
-        </button>
-        {isAdmin && !access.technician && (
-          <button
-            className={`btn${technicianViewOn ? ' btn-primary' : ''}`}
-            type="button"
-            aria-pressed={technicianViewOn}
-            data-testid="technician-view-toggle"
-            onClick={() => setTechnicianViewOn((v) => !v)}
-            title="Show the simplified figures Technician accounts see (display only, until you switch it off or reload)"
-          >
-            {technicianViewOn ? 'Technician view: on' : 'Technician view'}
-          </button>
-        )}
-        {!access.technician && (
-          <AdvancedFiltersToggle open={advancedOpen} onToggle={() => setAdvancedOpen((o) => !o)} activeCount={advancedActiveCount} />
-        )}
-        {/* Refresh Report is the button used most often, so it always stays
-            pinned to the far right of its row — marginLeft: auto here rather
-            than on Export to Excel (which moved earlier to make room for the
-            Job Type filter) — and still lands on the far right of whichever
-            line it wraps to on a narrow screen. */}
-        <button className="btn btn-primary" type="button" onClick={refresh} disabled={loading} style={{ marginLeft: 'auto' }}>
-          {loading ? 'Refreshing…' : 'Refresh Report'}
-        </button>
+        {/* One tidy action row: Refresh first, then Reset and Advanced
+            Filters; Technician view and Export to Excel together on the right. */}
+        <div className="filter-actions">
+          <div className="filter-actions-group">
+            <button className="btn btn-primary" type="button" onClick={refresh} disabled={loading}>
+              {loading ? 'Refreshing…' : 'Refresh Report'}
+            </button>
+            <button className="btn" type="button" onClick={reset}>
+              Reset Filters
+            </button>
+            {!access.technician && (
+              <AdvancedFiltersToggle open={advancedOpen} onToggle={() => setAdvancedOpen((o) => !o)} activeCount={advancedActiveCount} />
+            )}
+          </div>
+          <div className="filter-actions-group filter-actions-right">
+            {isAdmin && !access.technician && (
+              <button
+                className={`btn${technicianViewOn ? ' btn-primary' : ''}`}
+                type="button"
+                aria-pressed={technicianViewOn}
+                data-testid="technician-view-toggle"
+                onClick={() => setTechnicianViewOn((v) => !v)}
+                title="Show the simplified figures Technician accounts see (display only, until you switch it off or reload)"
+              >
+                {technicianViewOn ? 'Technician view: on' : 'Technician view'}
+              </button>
+            )}
+            {!access.technician && (
+              <a
+                className="btn"
+                href={api.reports.techXlsxUrl({
+                  ...applied,
+                  // The Knockback Reasons tracker's own Trade/Reason filters
+                  // (kbr-prefixed so they can never collide with or override the
+                  // report's own above) — see routes/reports.js's /tech.xlsx. Its
+                  // date range AND technician are deliberately NOT independent:
+                  // kbrFrom/kbrTo/kbrTechnicianId are always this report's own
+                  // currently applied from/to/technicianId, exactly like every
+                  // other section of this export, so the Knockback Reasons sheets
+                  // can never show a different reporting period or technician
+                  // from the rest of the workbook.
+                  kbrFrom: applied.from,
+                  kbrTo: applied.to,
+                  kbrTechnicianId: applied.technicianId,
+                  kbrTradeId: knockbackReasonsFilters.tradeId,
+                  kbrReasonId: knockbackReasonsFilters.reasonId,
+                })}
+              >
+                Export to Excel
+              </a>
+            )}
+          </div>
+        </div>
       </div>
 
       {!access.technician && advancedOpen && (
@@ -460,19 +482,26 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
       <div style={{ marginBottom: 20 }}>
         <AdjustableSection id="kpis" title="Summary figures" defaultSize="md" layout={layout}>
           {(cfg) => (
-            <div className="grid-cards kpi-grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
-              {kpiRows.map(([label, val, metric, tooltip]) => (
-                <div
-                  key={label}
-                  className={`panel${metric ? ' clickable-stat' : ''}`}
-                  style={{ padding: '14px 16px' }}
-                  onClick={metric ? () => openDrilldown(metric) : undefined}
-                  title={metric ? `View the records behind ${label}` : tooltip}
-                >
-                  <div className="kpi-val" style={{ fontSize: 21 }}>
-                    {val}
+            <div className="kpi-groups">
+              {kpiGroups.map((g) => (
+                <div key={g.id} className="kpi-group" data-testid={`kpi-group-${g.id}`}>
+                  <div className="kpi-group-title">{g.title}</div>
+                  <div className="grid-cards kpi-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
+                    {g.cards.map(([label, val, metric, tooltip]) => (
+                      <div
+                        key={label}
+                        className={`panel${metric ? ' clickable-stat' : ''}${KEY_FIGURES.has(label) ? ' kpi-key' : ''}`}
+                        style={{ padding: '14px 16px' }}
+                        onClick={metric ? () => openDrilldown(metric) : undefined}
+                        title={metric ? `View the records behind ${label}` : tooltip}
+                      >
+                        <div className="kpi-val" style={{ fontSize: KEY_FIGURES.has(label) ? 26 : 21 }}>
+                          {val}
+                        </div>
+                        <div className="kpi-label">{label}</div>
+                      </div>
+                    ))}
                   </div>
-                  <div className="kpi-label">{label}</div>
                 </div>
               ))}
             </div>
@@ -593,25 +622,25 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
           </AdjustableSection>
         )}
 
-        <AdjustableSection id="byTrade" title="By trade" defaultSize="lg" layout={layout}>
+        <AdjustableSection id="byTrade" title="By trade (values ex GST)" defaultSize="lg" layout={layout}>
           {(cfg) => (
             <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
-              <table className="data-table">
+              <table className="data-table report-table">
                 <thead>
                   <tr>
                     <th>Trade</th>
-                    <th>Jobs</th>
-                    <th>Value (ex GST)</th>
-                    <th>Avg sale</th>
+                    <th>Total Jobs</th>
+                    <th>Sale value</th>
+                    <th>Average sale</th>
                     <th>Knockbacks</th>
                     <th>Converted later</th>
                     <th>Conversion %</th>
-                    <th>Qual. leads</th>
+                    <th>Qualified Jobs</th>
                     <th>Sales</th>
                     <th>Upsells</th>
-                    <th>Upsell Value (ex GST)</th>
+                    <th>Upsell value</th>
                     <th>Call backs</th>
-                    <th>Pending cancel.</th>
+                    <th>Pending cancellations</th>
                     <th>Inspection Sheet %</th>
                     <th>Option Sheet %</th>
                   </tr>
@@ -658,10 +687,10 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
           )}
         </AdjustableSection>
 
-        <AdjustableSection id="byTechnician" title="By technician" defaultSize="lg" layout={layout}>
+        <AdjustableSection id="byTechnician" title="By technician (values ex GST)" defaultSize="lg" layout={layout}>
           {(cfg) => (
             <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
-              <table className="data-table">
+              <table className="data-table report-table">
                 <thead>
                   <tr>
                     <th>Technician</th>
@@ -672,13 +701,13 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
                     {!simplified && <th title="Report logic only — see the note above">Actual Knockbacks</th>}
                     <th title={`Report logic only — see the note above. ${KB_TIP}`}>{KB}</th>
                     <th title={`Report logic only — see the note above. ${CONV_TIP}`}>Conversion %</th>
-                    <th>Value (ex GST)</th>
-                    <th>Average Sale</th>
+                    <th>Sale value</th>
+                    <th>Average sale</th>
                     <th>Upsells</th>
-                    <th>Upsell Value (ex GST)</th>
+                    <th>Upsell value</th>
                     {!simplified && <th>Unqualified Jobs</th>}
-                    <th>Call Backs</th>
-                    <th>Pending Cancellations</th>
+                    <th>Call backs</th>
+                    <th>Pending cancellations</th>
                     <th>Inspection Sheet %</th>
                     <th>Option Sheet %</th>
                     <th title="Separate from every other figure on this report — see the Reviews area">Positive Reviews</th>
@@ -745,12 +774,12 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 8 }}>
                     Where the sales invoiced in this period came from: the same invoices and Upsells as the Sales (invoices) and
-                  Total sale value (ex GST) cards above, so the Total row always matches them. Each sale is grouped by the
+                  Total sale value card above, so the Total row always matches them. Each sale is grouped by the
                   Marketing Category of the booked Lead call for its original Job Number (a Quote Approved Later or Upsell follows
                   the original job). Average Invoice Value = original invoice value (no Upsells) ÷ Sales (invoices).
                 </div>
                   <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
-                    <table className="data-table">
+                    <table className="data-table report-table">
                       <thead>
                         <tr>
                           <th>Marketing Category</th>
@@ -803,7 +832,7 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
                     Converted Later, Adjusted Knockbacks and Conversion % cards. Conversion % = Sold Jobs ÷ Qualified Jobs.
                   </div>
                   <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
-                    <table className="data-table">
+                    <table className="data-table report-table">
                       <thead>
                         <tr>
                           <th>Marketing Category</th>
@@ -896,7 +925,7 @@ export default function TechReport({ jumpToJN, jumpToJobId, drilldown, setDrilld
                       className="table-scroll"
                       style={!isTruncated && cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}
                     >
-                      <table className="data-table">
+                      <table className="data-table report-table">
                         <thead>
                           <tr>
                             <th>Suburb</th>
