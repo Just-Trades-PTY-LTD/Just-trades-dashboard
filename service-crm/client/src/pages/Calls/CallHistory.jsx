@@ -10,6 +10,8 @@ import { useAuth } from '../../auth/AuthContext.jsx';
 import ArchiveDialog from '../../components/ArchiveDialog.jsx';
 import { fmtDateTime } from '../../lib/displayDate.js';
 import PhoneFilters, { countActive } from '../../components/PhoneFilters.jsx';
+import { usePaged, Pager } from '../../components/Pager.jsx';
+import RowMenu from '../../components/RowMenu.jsx';
 
 const CALL_TYPES = ['Lead', 'Not lead', 'Quote approved', 'Call back', 'Cancellation'];
 const CANCELLATION_TYPES = ['New Job Cancellation', 'Pending Cancellation'];
@@ -130,9 +132,12 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
   });
 
   // Only currently-visible, not-yet-archived rows can be selected — Select
-  // All only ever selects what's on screen under the active filters, and
+  // All only ever selects what's on screen (this page, under the active
+  // filters), and
   // there's nothing useful to "archive" on a row that's already archived.
-  const selectableRows = filtered.filter((c) => !c.archived);
+  // 50 at a time (see components/Pager.jsx); back to page 1 when filters change.
+  const paged = usePaged(filtered, JSON.stringify(filters));
+  const selectableRows = paged.rows.filter((c) => !c.archived);
   const allSelected = selectableRows.length > 0 && selectableRows.every((c) => selectedIds.has(c.id));
 
   function toggleSelectAll() {
@@ -329,7 +334,7 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
               </tr>
             </thead>
             <tbody>
-              {filtered.map((c) => (
+              {paged.rows.map((c) => (
                 <Fragment key={c.id}>
                   <tr style={c.archived ? { opacity: 0.55 } : undefined}>
                     <td>
@@ -373,32 +378,22 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
                         </div>
                       )}
                     </td>
-                    <td style={{ maxWidth: 220, color: 'var(--ink-muted)', fontSize: 12.5 }} title={c.notes || undefined}>
+                    <td className="cell-clip" style={{ color: 'var(--ink-muted)', fontSize: 12.5 }} title={c.notes || undefined}>
                       {notesPreview(c.notes) || '—'}
                     </td>
                     <td>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <div className="row-actions">
                         <button className="btn btn-sm" onClick={() => onEdit(c)} type="button">
                           Edit
                         </button>
-                        {isAdmin &&
-                          (c.archived ? (
-                            <button className="btn btn-sm" onClick={() => toggleArchive(c.id, false)} type="button">
-                              Unarchive
-                            </button>
-                          ) : (
-                            <button className="btn btn-sm" onClick={() => toggleArchive(c.id, true)} type="button">
-                              Archive
-                            </button>
-                          ))}
-                        <button className="btn btn-sm btn-danger" onClick={() => remove(c.id)} type="button">
-                          Delete
-                        </button>
-                        {c.historyCount > 0 && (
-                          <button className="link-btn" style={{ fontSize: 11.5 }} onClick={() => toggleHistory(c)} type="button">
-                            History ({c.historyCount})
-                          </button>
-                        )}
+                        <RowMenu
+                          items={[
+                            { label: expandedId === c.id ? 'Hide history' : `History (${c.historyCount})`, onClick: () => toggleHistory(c), hidden: !(c.historyCount > 0) },
+                            { label: 'Archive…', onClick: () => toggleArchive(c.id, true), hidden: !isAdmin || c.archived },
+                            { label: 'Unarchive…', onClick: () => toggleArchive(c.id, false), hidden: !isAdmin || !c.archived },
+                            { label: 'Delete…', onClick: () => remove(c.id), danger: true },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -419,6 +414,7 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
           </table>
         )}
       </div>
+      <Pager paged={paged} noun="calls" />
       {archiveRequest && <ArchiveDialog request={archiveRequest} onCancel={() => setArchiveRequest(null)} onDone={archiveDone} />}
     </div>
   );
