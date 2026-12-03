@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import ArchiveDialog from '../../components/ArchiveDialog.jsx';
+import { fmtDateTime } from '../../lib/displayDate.js';
 
 // Settings -> Data health. Read-only: lists existing records affected by
 // each known data issue (see server/src/services/dataHealth.js), so any fix
@@ -43,6 +44,7 @@ const LABELS = {
   callDate: 'Call date',
   leadSource: 'Lead source',
   handledBy: 'Handled by',
+  suburb: 'Suburb',
   bookedLeadCalls: 'Booked Lead calls',
   calls: 'Calls',
   conflict: 'Needs separate review',
@@ -50,6 +52,7 @@ const LABELS = {
 
 function cell(key, value) {
   if (value === null || value === undefined || value === '') return '—';
+  if (key === 'callDate') return fmtDateTime(value);
   if (key === 'saleValue' || key === 'upsellValue') return `$${Number(value).toLocaleString('en-AU', { maximumFractionDigits: 2 })}`;
   return String(value);
 }
@@ -63,7 +66,7 @@ function Check({ c, onAction }) {
         <span className={`badge ${clean ? 'badge-success' : 'badge-warn'}`}>{clean ? 'None found' : `${c.count} found`}</span>
         <div style={{ fontSize: 14, fontWeight: 600, flex: '1 1 300px' }}>{c.title}</div>
         <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-          {c.finding === 'Lead rules' ? 'From the Lead Qualification change' : `Bug test finding ${c.finding}`}
+          {c.finding === 'Lead rules' ? 'From the Lead Qualification change' : typeof c.finding === 'number' ? `Bug test finding ${c.finding}` : c.finding}
         </span>
       </div>
       <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', marginTop: 6 }}>{c.explanation}</div>

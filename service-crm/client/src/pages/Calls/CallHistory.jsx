@@ -366,6 +366,24 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
                         <span className="badge badge-warn">Not booked{c.notBookedReasonName ? `: ${c.notBookedReasonName}` : ''}</span>
                       )}
                       {c.callType === 'Quote approved' && <span className="badge badge-info">Quote approved</span>}
+                      {/* Whether its Quote Approved Later sale has been logged (matched on Job Number). */}
+                      {c.callType === 'Quote approved' && c.quoteSale && (
+                        <div style={{ marginTop: 4, fontSize: 12 }} data-testid="quote-sale-status">
+                          {c.quoteSale.logged ? (
+                            embedded ? (
+                              <span style={{ color: 'var(--success)' }}>Sale logged ✓</span>
+                            ) : (
+                              <button className="link-btn" type="button" style={{ fontSize: 12, color: 'var(--success)' }} onClick={() => jumpToJN('tech', c.jobNumber)}>
+                                Sale logged ✓{c.quoteSale.invoiceNumber ? ` (inv ${c.quoteSale.invoiceNumber})` : ''} →
+                              </button>
+                            )
+                          ) : (
+                            <span style={{ color: 'var(--warn)' }} title="Log it under Jobs & Sales → Existing Job — Quote Approved Later with this Job Number">
+                              No sale logged yet
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {c.callType === 'Call back' && <span className="badge badge-info">{c.callBackReasonName || 'Call back'}</span>}
                     </td>
                     <td className="mono">
