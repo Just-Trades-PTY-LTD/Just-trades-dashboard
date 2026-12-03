@@ -4,7 +4,7 @@ import { SubTabs } from '../../components/Fields.jsx';
 import LogCall from './LogCall.jsx';
 import CallHistory from './CallHistory.jsx';
 
-export default function CallsPage({ sub, setSub, editing, setEditing, pendingJump, clearJump, jumpToJN }) {
+export default function CallsPage({ sub, setSub, editing, setEditing, pendingJump, clearJump, jumpToJN, logQuoteSaleFor }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNoticeState] = useState(null);
@@ -92,6 +92,7 @@ export default function CallsPage({ sub, setSub, editing, setEditing, pendingJum
           onEdit={startEdit}
           onChanged={load}
           jumpToJN={jumpToJN}
+          logQuoteSaleFor={logQuoteSaleFor}
           initialJobNumber={initialJobNumber}
           setNotice={setNotice}
         />

@@ -41,7 +41,7 @@ function emptyFilters() {
   return { from: '', to: '', handledByUserId: '', callType: '', jobNumber: '', includeArchived: false, q: '', ...EMPTY_ADVANCED };
 }
 
-export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN, initialJobNumber, setNotice, embedded }) {
+export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN, initialJobNumber, setNotice, embedded, logQuoteSaleFor }) {
   const settings = useSettings();
   const [filters, setFilters] = usePersistentFilters('crm.calls.historyFilters', emptyFilters, embedded);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -378,9 +378,18 @@ export default function CallHistory({ rows, loading, onEdit, onChanged, jumpToJN
                               </button>
                             )
                           ) : (
-                            <span style={{ color: 'var(--warn)' }} title="Log it under Jobs & Sales → Existing Job — Quote Approved Later with this Job Number">
-                              No sale logged yet
-                            </span>
+                            <>
+                              <span style={{ color: 'var(--warn)' }} title="Log it under Jobs & Sales → Existing Job — Quote Approved Later with this Job Number">
+                                No sale logged yet
+                              </span>
+                              {logQuoteSaleFor && c.jobNumber && (
+                                <div>
+                                  <button className="link-btn" type="button" style={{ fontSize: 12 }} onClick={() => logQuoteSaleFor(c.jobNumber.trim())} data-testid="log-quote-sale">
+                                    Log the sale →
+                                  </button>
+                                </div>
+                              )}
+                            </>
                           )}
                         </div>
                       )}

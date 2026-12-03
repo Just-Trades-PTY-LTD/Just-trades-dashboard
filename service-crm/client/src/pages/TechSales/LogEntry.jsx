@@ -266,7 +266,7 @@ function FollowOnBox({ jobNumber, source, alsoJob, confirmed, choseJob, onChoose
   );
 }
 
-export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, jumpToJN, prefillJobNumber, prefillVisitDate, onPrefillUsed }) {
+export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, jumpToJN, prefillJobNumber, prefillVisitDate, prefillKind, prefillJnField, onPrefillUsed }) {
   const settings = useSettings();
   const [form, setForm] = useState(emptyForm());
   // Staff edits not yet saved (for the "new version" reload warning).
@@ -354,7 +354,17 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
   const [missingJn, setMissingJn] = useState('');
   // The day the technician first attended (from AroFlo) — becomes the visit date.
   const [missingDate, setMissingDate] = useState('');
+  // "Log the sale" from a Quote approved call (see App.jsx logQuoteSaleFor).
+  const [quoteSaleJn, setQuoteSaleJn] = useState('');
   useEffect(() => {
+    if (prefillJobNumber && !editing && prefillKind) {
+      // A fresh entry of that type with the Job Number in the right field.
+      setForm({ ...emptyForm(prefillKind), [prefillJnField || 'jobNumber']: prefillJobNumber });
+      setInvalidFields(new Set());
+      setQuoteSaleJn(prefillJobNumber);
+      onPrefillUsed?.();
+      return;
+    }
     if (prefillJobNumber && !editing) {
       setMissingJn(prefillJobNumber);
       setMissingDate(/^\d{4}-\d{2}-\d{2}$/.test(prefillVisitDate || '') ? prefillVisitDate : '');
@@ -1170,6 +1180,12 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
         <div style={{ fontSize: 15, fontWeight: 600 }}>{editing ? 'Update entry' : 'New entry'}</div>
       </div>
 
+      {!editing && quoteSaleJn && form.kind === 'quote_approved_later' && form.newJobNumber === quoteSaleJn && (
+        <div className="lookup-box lookup-found" style={{ marginTop: 8 }} data-testid="quote-sale-prefill">
+          Logging the sale for the Quote approved call on JN <strong className="mono">{quoteSaleJn}</strong> — it&apos;s filled in as the New Job
+          Number. Enter the Original Job Number (the job the quote was made on) and the invoice details, then save.
+        </div>
+      )}
       {!editing && missingJn && !form.kind && (
         <div className="notice panel" style={{ marginBottom: 12 }} data-testid="missing-jn-notice">
           Logging missing Job Number <strong className="mono">{missingJn}</strong> from AroFlo

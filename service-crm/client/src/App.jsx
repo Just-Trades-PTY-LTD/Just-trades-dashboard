@@ -127,6 +127,16 @@ export default function App() {
   function logEntryFor(jn, visitDate) {
     updateNav((prev) => ({ ...prev, module: 'tech', pendingJump: { target: 'tech', jn, visitDate: visitDate || '', logEntry: true } }));
   }
+  // "Log the sale" on a Quote approved call with no sale yet: a new
+  // Existing Job — Quote Approved Later entry with the call's Job Number as
+  // its New Job Number.
+  function logQuoteSaleFor(jn) {
+    updateNav((prev) => ({
+      ...prev,
+      module: 'tech',
+      pendingJump: { target: 'tech', jn, logEntry: true, kind: 'quote_approved_later', jnField: 'newJobNumber' },
+    }));
+  }
   function clearJump() {
     updateNav((prev) => ({ ...prev, pendingJump: null }), { push: false });
   }
@@ -191,6 +201,7 @@ export default function App() {
             pendingJump={pendingJump && pendingJump.target === 'calls' ? pendingJump : null}
             clearJump={clearJump}
             jumpToJN={jumpToJN}
+            logQuoteSaleFor={logQuoteSaleFor}
           />
         )}
         {activeModule === 'tech' && (
