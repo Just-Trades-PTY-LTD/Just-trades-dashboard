@@ -14,6 +14,54 @@ function itemsOf(body) {
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
+// Pacing: AroFlo limits how fast requests can be made (it answers 429 "too
+// many requests" when exceeded). Bulk work run inside paced() — the Missing
+// entries checks — waits its turn, one request at a time, at least
+// MIN_GAP_MS apart (about 150 a minute at most), so it never floods AroFlo
+// and never holds up a staff member's own "Look up in AroFlo", which isn't
+// paced. Real AroFlo only; the tests' fake AroFlo isn't paced. A 429 is waited out and
+// retried (Retry-After when AroFlo gives one, otherwise 5, 10 then 20 seconds)
+// before giving up. GET requests only, as everywhere in this file.
+const MIN_GAP_MS =
+  process.env.AROFLO_MIN_GAP_MS !== undefined ? Number(process.env.AROFLO_MIN_GAP_MS) || 0 : /(^|\.)aroflo\.com$/i.test(safeHost(config.aroflo.baseUrl)) ? 400 : 0;
+const RETRY_WAITS_MS = [5_000, 10_000, 20_000];
+const MAX_RETRY_AFTER_MS = 30_000;
+let nextSlot = 0;
+let queue = Promise.resolve();
+const pacedStore = new AsyncLocalStorage();
+
+/** Runs bulk AroFlo work (many requests) paced — see above. */
+export function paced(fn) {
+  return pacedStore.run(true, fn);
+}
+
+function safeHost(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+}
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Waits until this request's turn (one at a time, MIN_GAP_MS apart). */
+function takeTurn() {
+  const turn = queue.then(async () => {
+    const delay = nextSlot - Date.now();
+    if (delay > 0) await wait(delay);
+    nextSlot = Date.now() + MIN_GAP_MS;
+  });
+  queue = turn.catch(() => {});
+  return turn;
+}
+
+function retryAfterMs(res) {
+  const v = res.headers?.get?.('retry-after');
+  const secs = Number(v);
+  if (Number.isFinite(secs) && secs > 0) return Math.min(secs * 1000, MAX_RETRY_AFTER_MS);
+  return null;
+}
+
 export class ArofloNotConfiguredError extends Error {}
 export class ArofloRequestError extends Error {
   constructor(message, status, body) {
@@ -67,22 +115,35 @@ async function arofloGet(path, params = {}) {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, value);
   });
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res;
-  try {
-    res = await fetch(url, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${config.aroflo.apiToken}`, Accept: 'application/json' },
-      signal: controller.signal,
-    });
-  } catch (err) {
-    // Never log/include the raw error (could echo request details) — only a
-    // clean, constructed message makes it into logs or the thrown error.
-    const reason = err.name === 'AbortError' ? 'timed out' : 'could not be reached';
-    throw new ArofloRequestError(`AroFlo ${reason}.`, 0);
-  } finally {
-    clearTimeout(timeout);
+  for (let attempt = 0; ; attempt += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    if (pacedStore.getStore()) await takeTurn();
+    else if (nextSlot > Date.now()) await wait(Math.min(nextSlot - Date.now(), MAX_RETRY_AFTER_MS)); // AroFlo asked everyone to wait
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      res = await fetch(url, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${config.aroflo.apiToken}`, Accept: 'application/json' },
+        signal: controller.signal,
+      });
+    } catch (err) {
+      // Never log/include the raw error (could echo request details) — only a
+      // clean, constructed message makes it into logs or the thrown error.
+      const reason = err.name === 'AbortError' ? 'timed out' : 'could not be reached';
+      throw new ArofloRequestError(`AroFlo ${reason}.`, 0);
+    } finally {
+      clearTimeout(timeout);
+    }
+    // Too many requests: wait and try again (a few times) before giving up.
+    if (res.status === 429 && attempt < RETRY_WAITS_MS.length) {
+      const pause = retryAfterMs(res) ?? RETRY_WAITS_MS[attempt];
+      nextSlot = Math.max(nextSlot, Date.now() + pause);
+      continue;
+    }
+    break;
   }
 
   let body = null;
