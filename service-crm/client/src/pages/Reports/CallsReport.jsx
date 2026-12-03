@@ -11,6 +11,15 @@ import DrilldownModal from '../../components/DrilldownModal.jsx';
 import { withInactiveLabel } from '../../lib/activeOptions.js';
 import { CONTACT_METHOD_OPTIONS } from '../../lib/contactMethods.js';
 
+// Summary figures in labelled groups (same figures as before), the key ones larger.
+const CALL_KPI_GROUPS = [
+  { id: 'contacts', title: 'Contacts', metrics: ['total', 'inbound', 'outbound', 'textMessage', 'email', 'otherContact'] },
+  { id: 'leads', title: 'Leads & booking', metrics: ['leads', 'booked', 'bookingRate'] },
+  { id: 'cancellations', title: 'Cancellations', metrics: ['newJobCancellations', 'cancellationRate', 'pendingCancellations'] },
+  { id: 'other', title: 'Other', metrics: ['quotesApproved', 'callBackRequests'] },
+];
+const CALL_KEY_FIGURES = new Set(['leads', 'booked', 'bookingRate', 'cancellationRate']);
+
 const CALL_TYPES = ['Lead', 'Not lead', 'Quote approved', 'Call back', 'Cancellation'];
 const CANCELLATION_TYPES = ['New Job Cancellation', 'Pending Cancellation'];
 const YES_NO = ['Yes', 'No'];
@@ -237,19 +246,32 @@ export default function CallsReport({ jumpToJN, drilldown, setDrilldown }) {
       <div style={{ marginBottom: 20 }}>
         <AdjustableSection id="kpis" title="Summary figures" defaultSize="md" layout={layout}>
           {(cfg) => (
-            <div className="grid-cards kpi-grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
-              {kpiRows.map(([label, val, metric, tip]) => (
-                <div
-                  key={label}
-                  className="panel clickable-stat"
-                  style={{ padding: '16px 18px' }}
-                  onClick={() => openDrilldown(metric)}
-                  title={tip ? `${tip} — click to see the cancellations` : `View the records behind ${label}`}
-                >
-                  <div className="kpi-val">{val}</div>
-                  <div className="kpi-label">{label}</div>
-                </div>
-              ))}
+            <div className="kpi-groups">
+              {CALL_KPI_GROUPS.map((g) => {
+                const cards = kpiRows.filter(([, , metric]) => g.metrics.includes(metric));
+                if (!cards.length) return null;
+                return (
+                  <div key={g.id} className="kpi-group" data-testid={`kpi-group-${g.id}`}>
+                    <div className="kpi-group-title">{g.title}</div>
+                    <div className="grid-cards kpi-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
+                      {cards.map(([label, val, metric, tip]) => (
+                        <div
+                          key={label}
+                          className={`panel clickable-stat${CALL_KEY_FIGURES.has(metric) ? ' kpi-key' : ''}`}
+                          style={{ padding: '16px 18px' }}
+                          onClick={() => openDrilldown(metric)}
+                          title={tip ? `${tip} — click to see the cancellations` : `View the records behind ${label}`}
+                        >
+                          <div className="kpi-val" style={CALL_KEY_FIGURES.has(metric) ? { fontSize: 26 } : undefined}>
+                            {val}
+                          </div>
+                          <div className="kpi-label">{label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </AdjustableSection>
