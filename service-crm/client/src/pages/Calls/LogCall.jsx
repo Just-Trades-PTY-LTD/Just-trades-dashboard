@@ -11,7 +11,7 @@ import { SuburbPicker } from '../../components/SuburbPicker.jsx';
 import { JobLookupBox } from '../../components/JobLookupBox.jsx';
 import { useJobLookup } from '../../lib/useLookup.js';
 import { callLookupSummary, leadSourceDecision, planLeadCallFill, leadCallFillConfirmation, leadAutoFillAllowed, withTimeout, LEAD_CHECK_TIMEOUT_MS } from '../../lib/arofloCallSuggest.js';
-import { BASIS_OPTIONS, basisLabel, detailsToState, selectInvoice, lostValueGuidance, detailsPayload, money, creditedTechnicianPlan } from '../../lib/pendingCancellationForm.js';
+import { BASIS_OPTIONS, basisLabel, detailsToState, selectInvoice, lostValueGuidance, detailsPayload, money, creditedTechnicianPlan, refreshSelectedInvoice } from '../../lib/pendingCancellationForm.js';
 import { withInactiveLabel } from '../../lib/activeOptions.js';
 import { planCancellationFill, cancellationFillConfirmation } from '../../lib/cancellationFill.js';
 import { useUnsavedChangesTracker } from '../../lib/unsavedChanges.js';
@@ -220,6 +220,29 @@ export default function LogCall({ editing, onSaved, onCancelEdit, setNotice }) {
       return editing ? api.calls.update(editing.id, body) : api.calls.create(body);
     };
     try {
+      // Pending Cancellation with an AroFlo invoice selected: re-check that
+      // invoice in AroFlo (read only) before saving. If AroFlo's amount has
+      // changed, stop and show it so the lost value can be checked first.
+      if (isPendingCancellation && pc.invoiceKey && pc.arofloInvoiceId) {
+        const jn = form.jobNumber.trim();
+        let data = null;
+        try {
+          data = await api.aroflo.pendingCancellationInvoices(jn, editing?.pendingCancellation?.id);
+        } catch {
+          data = null; // AroFlo unavailable — save with the amount already shown.
+        }
+        const fresh = data ? refreshSelectedInvoice(pc, data) : null;
+        if (fresh?.found && fresh.changed) {
+          setPcInvoices({ jn, data });
+          setPc(fresh.state);
+          setPcTouched(true);
+          setNotice(
+            `Not saved yet — AroFlo now shows ${money(fresh.to)} ex GST for invoice ${pc.invoiceNumber} (it was ${money(fresh.from)}). Check the lost value, then save again.`,
+            true
+          );
+          return;
+        }
+      }
       try {
         await save(false);
       } catch (err) {
@@ -422,6 +445,16 @@ export default function LogCall({ editing, onSaved, onCancelEdit, setNotice }) {
     try {
       const data = await api.aroflo.pendingCancellationInvoices(jn, editing?.pendingCancellation?.id);
       setPcInvoices((cur) => (cur?.jn === jn ? { jn, data } : cur));
+      // Refresh: the invoice already selected takes AroFlo's current amount
+      // (only AroFlo's figures change; nothing is saved until Save).
+      const fresh = refreshSelectedInvoice(pc, data);
+      if (fresh.found) {
+        setPc(fresh.state);
+        if (fresh.changed) {
+          setPcTouched(true);
+          setNotice(`AroFlo now shows ${money(fresh.to)} ex GST for invoice ${pc.invoiceNumber} (was ${money(fresh.from)}). Check the lost value, then save.`, true);
+        }
+      }
     } catch (err) {
       setPcInvoices((cur) => (cur?.jn === jn ? { jn, error: err.message } : cur));
     }
@@ -833,7 +866,10 @@ function PendingCancellationInvoice({ jobNumber, saved, pc, touched, invoices, g
     <div className="panel" style={{ padding: 16, marginTop: 14, background: 'var(--surface-2)' }} data-testid="pc-invoice">
       <div style={{ fontSize: 13, fontWeight: 600 }}>Affected invoice and lost value (ex GST)</div>
       <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>
-        Information on this cancellation only — it never changes the sale, its revenue or any report figure.
+        The sale itself is never changed — reports take the recorded lost value off sales for the original invoice period.
+        {pc.arofloCapturedAt && !Number.isNaN(Date.parse(pc.arofloCapturedAt))
+          ? ` AroFlo amount as at ${new Date(pc.arofloCapturedAt).toLocaleString('en-AU', { timeZone: 'Australia/Adelaide', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}.`
+          : ''}
       </div>
       {saved?.supersededById && (
         <div className="lookup-box lookup-missing" style={{ marginTop: 8 }} data-testid="pc-superseded">
@@ -860,7 +896,7 @@ function PendingCancellationInvoice({ jobNumber, saved, pc, touched, invoices, g
         </div>
       )}
       <button type="button" className="btn btn-sm" style={{ marginTop: 8 }} disabled={!jobNumber || list?.loading} onClick={onLoad}>
-        {list?.loading ? 'Looking up invoices…' : `Look up invoices for JN ${jobNumber || '—'}`}
+        {list?.loading ? 'Looking up invoices…' : pc.invoiceNumber ? `Refresh from AroFlo (JN ${jobNumber || '—'})` : `Look up invoices for JN ${jobNumber || '—'}`}
       </button>
       {list?.error && <div className="lookup-box lookup-missing" style={{ marginTop: 6 }}>{list.error}</div>}
       {list?.data && (

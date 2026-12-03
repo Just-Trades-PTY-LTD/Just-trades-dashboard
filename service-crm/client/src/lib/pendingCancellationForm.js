@@ -128,3 +128,29 @@ export function creditedTechnicianPlan({ pc, invoices, filled }) {
   }
   return { set: mine ? '' : null, source: null, difference: null, note };
 }
+
+/**
+ * A fresh AroFlo invoice list for the same Job Number, applied to the invoice
+ * already selected on this cancellation: only AroFlo's own figures (amount,
+ * status, when read) are updated — the lost value, basis and everything else
+ * stay as entered. Returns { state, changed, from, to, found }:
+ * - changed: AroFlo's amount differs from what's on the form,
+ * - found: the selected invoice is still in AroFlo's list.
+ * Nothing is saved here.
+ */
+export function refreshSelectedInvoice(state, data) {
+  if (!state.invoiceKey || !data) return { state, changed: false, found: false };
+  const inv = (data.invoices || []).find((i) => i.key === state.invoiceKey);
+  if (!inv || !inv.aroflo) return { state, changed: false, found: false };
+  const from = has(state.arofloInvoiceValueExGst) ? cents(state.arofloInvoiceValueExGst) : null;
+  const to = has(inv.aroflo.valueExGst) ? cents(inv.aroflo.valueExGst) : null;
+  const next = {
+    ...state,
+    arofloInvoiceId: inv.aroflo.id || state.arofloInvoiceId,
+    arofloInvoiceValueExGst: inv.aroflo.valueExGst,
+    arofloInvoiceStatus: inv.aroflo.status || '',
+    arofloCapturedAt: data.capturedAt || state.arofloCapturedAt,
+    crmValueExGst: inv.crm ? inv.crm.valueExGst : state.crmValueExGst,
+  };
+  return { state: next, changed: from !== to, from, to, found: true };
+}

@@ -31,6 +31,9 @@ export default function TechSalesPage({
   // "Log entry" from Missing entries: open a new entry with this Job Number.
   const [prefillJobNumber, setPrefillJobNumber] = useState('');
   const [prefillVisitDate, setPrefillVisitDate] = useState('');
+  // "Log the sale" from a Quote approved call: the entry type and which Job Number field to fill.
+  const [prefillKind, setPrefillKind] = useState('');
+  const [prefillJnField, setPrefillJnField] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,6 +54,8 @@ export default function TechSalesPage({
       setEditing(null, { push: false });
       setPrefillJobNumber(pendingJump.jn || '');
       setPrefillVisitDate(pendingJump.visitDate || '');
+      setPrefillKind(pendingJump.kind || '');
+      setPrefillJnField(pendingJump.jnField || '');
       setSub('log', { push: false });
       clearJump();
       return;
@@ -129,9 +134,13 @@ export default function TechSalesPage({
           jumpToJN={jumpToJN}
           prefillJobNumber={prefillJobNumber}
           prefillVisitDate={prefillVisitDate}
+          prefillKind={prefillKind}
+          prefillJnField={prefillJnField}
           onPrefillUsed={() => {
             setPrefillJobNumber('');
             setPrefillVisitDate('');
+            setPrefillKind('');
+            setPrefillJnField('');
           }}
         />
       )}
