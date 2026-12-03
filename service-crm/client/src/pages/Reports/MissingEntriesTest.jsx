@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api.js';
 
 // Missing entries check — READ-ONLY TEST (Admin only). Reads AroFlo (GET
-// only) for Job Numbers with labour by an active CRM technician in the
+// only) for Job Numbers with labour or a booked visit for an active CRM technician in the
 // range, removes duplicate Job Numbers, and compares them with the CRM.
 // Nothing is saved or changed anywhere. Also shows how AroFlo answered, so
 // the real check can be built the cheapest way.
@@ -44,7 +44,7 @@ function JobRows({ rows, showMatch }) {
             <th>Job type</th>
             <th>Suburb</th>
             <th>Technician(s)</th>
-            <th>Labour days in range</th>
+            <th>Days in range</th>
             {showMatch && <th>Accounted for as</th>}
           </tr>
         </thead>
@@ -56,7 +56,12 @@ function JobRows({ rows, showMatch }) {
               <td>{j.taskType || '—'}</td>
               <td>{j.suburb || '—'}</td>
               <td>{j.technicians.join(', ')}</td>
-              <td>{j.dates.map(short).join(', ')}</td>
+              <td>
+                {j.dates.map(short).join(', ')}
+                {j.sources && !j.sources.includes('labour') && (
+                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>Booked visit — no labour entered yet</div>
+                )}
+              </td>
               {showMatch && <td>{j.accountedFor.join(', ')}</td>}
             </tr>
           ))}
@@ -96,7 +101,7 @@ export default function MissingEntriesTest() {
       <div className="panel" style={{ padding: 14, marginBottom: 12 }}>
         <div style={{ fontWeight: 600 }}>Missing entries check — read-only test (Admin only)</div>
         <div style={{ fontSize: 12, color: 'var(--ink-muted)', margin: '4px 0 10px' }}>
-          Lists AroFlo Job Numbers where an active CRM technician logged labour in the dates chosen, once per Job Number, and shows whether
+          Lists AroFlo Job Numbers where an active CRM technician logged labour or had a booked visit in the dates chosen, once per Job Number, and shows whether
           each is already in the CRM (New Job entry, Call Back, or an approved quote's New Job Number). Read-only: it only reads AroFlo and
           the CRM — nothing is saved or changed. Up to 31 days; it may take a minute and uses AroFlo requests (shown below).
         </div>
@@ -138,7 +143,7 @@ export default function MissingEntriesTest() {
       {data && (
         <>
           <div className="panel" style={{ padding: 14, marginBottom: 12 }} data-testid="me-summary">
-            <strong>{data.summary.jobNumbers}</strong> Job Number{data.summary.jobNumbers === 1 ? '' : 's'} with technician labour ·{' '}
+            <strong>{data.summary.jobNumbers}</strong> Job Number{data.summary.jobNumbers === 1 ? '' : 's'} with technician labour or a booked visit ·{' '}
             <strong>{data.summary.accountedFor}</strong> accounted for · <strong style={{ color: data.summary.missing ? 'var(--alert)' : undefined }}>{data.summary.missing}</strong>{' '}
             not in the CRM ({short(data.from)}–{short(data.to)})
             {(m.labourCapped || m.pagesCapped) && (
@@ -162,7 +167,7 @@ export default function MissingEntriesTest() {
 
           {data.unmatchedLabourNames.length > 0 && (
             <div className="panel" style={{ padding: 14, marginBottom: 12, fontSize: 12.5 }}>
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>AroFlo staff who logged labour but aren't an active CRM technician (left out)</div>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>AroFlo staff with labour or booked visits who aren't an active CRM technician (left out)</div>
               {data.unmatchedLabourNames.map((u) => `${u.name} (${u.entries})`).join(' · ')}
             </div>
           )}
@@ -171,7 +176,7 @@ export default function MissingEntriesTest() {
             <div style={{ fontWeight: 600, marginBottom: 6 }}>How AroFlo answered (for building the real check)</div>
             <div>
               {m.totalRequests} AroFlo requests · {m.seconds}s · {m.tasksRead} newest jobs read ({m.taskPages} page{m.taskPages === 1 ? '' : 's'}, look-back{' '}
-              {m.lookbackDays} days) · {m.candidateJobs} jobs checked for labour ({m.labourRequests} requests
+              {m.lookbackDays} days) · {m.candidateJobs} jobs checked for labour and booked visits ({m.labourRequests} jobs
               {m.labourUnavailable ? `, ${m.labourUnavailable} unavailable` : ''})
             </div>
             <table className="table" style={{ width: '100%', marginTop: 8 }}>

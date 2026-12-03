@@ -1,13 +1,15 @@
 import { all } from '../db/index.js';
-import { countArofloCalls, listBusinessUnits, listTaskLabours, listTasksPage, probeListing } from './client.js';
+import { countArofloCalls, listBusinessUnits, listTaskLabours, listTaskSchedules, listTasksPage, probeListing } from './client.js';
 import { toLocalDateTime } from './activity.js';
 import { asText } from './values.js';
 
 // Missing entries check — READ-ONLY TEST (admin only, Reports).
 //
-// For a date range: which AroFlo Job Numbers had labour logged by an active
-// CRM field technician, and is each Job Number already accounted for in the
-// CRM? Job Numbers, not visits: a Job Number with several visits is listed
+// For a date range: which AroFlo Job Numbers had labour logged, OR a booked
+// (scheduled) visit, for an active CRM field technician — so a job attended
+// but not yet completed (e.g. sold and booked in for another day, with no
+// labour entered yet) is still found — and is each Job Number already
+// accounted for in the CRM? Job Numbers, not visits: a Job Number with several visits is listed
 // once. Accounted for = a New Job entry (jobs), a Call Back (original or new
 // Job Number), or an approved-quote install (an active Quote Approved Later
 // sale's New Job Number, follow-ons included).
@@ -149,16 +151,16 @@ export async function collectLabourJobs(businessUnitId, from, to) {
         break;
       }
       labourRequests += 1;
+      // Labour entered, and booked visits (schedules) — both read-only.
       // eslint-disable-next-line no-await-in-loop
-      const labours = await listTaskLabours(t.id);
-      if (labours === null) {
-        labourUnavailable += 1;
-        continue;
-      }
-      for (const l of labours) {
-        const d = asText(l.date).slice(0, 10) || day(l.startTime);
+      const [labours, schedules] = await Promise.all([listTaskLabours(t.id), listTaskSchedules(businessUnitId, t.id)]);
+      if (labours === null || schedules === null) labourUnavailable += 1;
+      const seen = [
+        ...(labours || []).map((l) => ({ d: asText(l.date).slice(0, 10) || day(l.startTime), name: personName(l.user), source: 'labour' })),
+        ...(schedules || []).map((v) => ({ d: day(v.startTime), name: personName(v.resource), source: 'booked' })),
+      ];
+      for (const { d, name, source } of seen) {
         if (!inRange(d, from, to)) continue;
-        const name = personName(l.user);
         const tech = matchTech(name);
         if (!tech) {
           if (name) unmatchedNames.set(name, (unmatchedNames.get(name) || 0) + 1);
@@ -174,14 +176,23 @@ export async function collectLabourJobs(businessUnitId, from, to) {
             completed: day(t.completionDate),
             technicians: new Set(),
             dates: new Set(),
+            sources: new Set(),
           });
         }
         byJn.get(jn).technicians.add(tech.name);
         byJn.get(jn).dates.add(d);
+        byJn.get(jn).sources.add(source);
       }
     }
   });
-  const jobs = [...byJn.values()].map((j) => ({ ...j, technicians: [...j.technicians].sort(), dates: [...j.dates].sort(), visits: j.dates.size }));
+  const jobs = [...byJn.values()].map((j) => ({
+    ...j,
+    technicians: [...j.technicians].sort(),
+    dates: [...j.dates].sort(),
+    visits: j.dates.size,
+    // 'labour' and/or 'booked' — a booked visit with no labour entered yet is 'booked' only.
+    sources: [...j.sources].sort(),
+  }));
   return {
     jobs,
     unmatchedNames,

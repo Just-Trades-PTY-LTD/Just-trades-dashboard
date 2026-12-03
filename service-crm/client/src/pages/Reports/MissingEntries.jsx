@@ -96,7 +96,8 @@ export default function MissingEntries({ logEntryFor, onCountChange }) {
           <div className="panel" style={{ padding: 14, marginBottom: 12 }}>
             <div style={{ fontWeight: 600 }}>Missing entries — checked automatically every morning (Admin only)</div>
             <div style={{ fontSize: 12, color: 'var(--ink-muted)', margin: '4px 0 0' }}>
-              At 5:00 am the CRM checks AroFlo for the previous day's technician jobs (read-only) and lists any Job Number not in the CRM — once
+              At 5:00 am the CRM checks AroFlo for the previous day's technician jobs — labour entered or a booked visit, so jobs attended but
+              not yet completed are included too (read-only) — and lists any Job Number not in the CRM — once
               per Job Number, however many visits. Every Monday (5:30 am) it re-checks the whole previous week, and on the 1st (6:00 am) the whole
               previous month, to catch labour entered in AroFlo late. A Job Number disappears from this list as soon as it's entered.
               {data.startDate ? ` Checking from ${short(data.startDate)} onwards.` : ''}
