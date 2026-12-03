@@ -219,6 +219,9 @@ export function computeCallsReport(filters = {}) {
     quotesApproved: quotesApproved.length,
     callBackRequests: callBackRequests.length,
     newJobCancellations: newJobCancellations.length,
+    // Cancellation rate: New Job Cancellations ÷ Booked leads, both counted by
+    // call date in the report's range (the same way as Booking rate).
+    cancellationRate: pct(newJobCancellations.length, booked.length),
     pendingCancellations: pendingCancellations.length,
   };
 
@@ -329,6 +332,17 @@ function pickCallsSubset(base, field) {
       return { rows: base.filter((c) => c.call_type === 'Quote approved'), label: 'Quotes approved' };
     case 'callBackRequests':
       return { rows: base.filter((c) => c.call_type === 'Call back'), label: 'Call back requests' };
+    case 'cancellationRate': {
+      const cancelled = base.filter((c) => c.call_type === 'Cancellation' && c.cancellation_type === 'New Job Cancellation');
+      return {
+        rows: cancelled,
+        label: 'Cancellation rate — New Job Cancellations',
+        outcomes: [
+          { label: 'New Job Cancellations', count: cancelled.length },
+          { label: 'Booked leads', count: booked.length },
+        ],
+      };
+    }
     case 'newJobCancellations':
       return {
         rows: base.filter((c) => c.call_type === 'Cancellation' && c.cancellation_type === 'New Job Cancellation'),

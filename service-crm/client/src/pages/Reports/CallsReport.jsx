@@ -115,6 +115,8 @@ export default function CallsReport({ jumpToJN, drilldown, setDrilldown }) {
     ['Quotes approved', kpis.quotesApproved, 'quotesApproved'],
     ['Call back requests', kpis.callBackRequests, 'callBackRequests'],
     ['New Job Cancellations', kpis.newJobCancellations, 'newJobCancellations'],
+    // New Job Cancellations ÷ Booked leads (both by call date in this range).
+    ['Cancellation rate', `${kpis.cancellationRate ?? 0}%`, 'cancellationRate', 'New Job Cancellations ÷ Booked leads, both counted by call date in this date range'],
     ['Pending Cancellations', kpis.pendingCancellations, 'pendingCancellations'],
   ];
 
@@ -236,13 +238,13 @@ export default function CallsReport({ jumpToJN, drilldown, setDrilldown }) {
         <AdjustableSection id="kpis" title="Summary figures" defaultSize="md" layout={layout}>
           {(cfg) => (
             <div className="grid-cards kpi-grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
-              {kpiRows.map(([label, val, metric]) => (
+              {kpiRows.map(([label, val, metric, tip]) => (
                 <div
                   key={label}
                   className="panel clickable-stat"
                   style={{ padding: '16px 18px' }}
                   onClick={() => openDrilldown(metric)}
-                  title={`View the records behind ${label}`}
+                  title={tip ? `${tip} — click to see the cancellations` : `View the records behind ${label}`}
                 >
                   <div className="kpi-val">{val}</div>
                   <div className="kpi-label">{label}</div>
