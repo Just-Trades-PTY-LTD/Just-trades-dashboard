@@ -1335,3 +1335,12 @@ td.clickable-stat {
     content: none !important;
   }
 }
+
+/* A table row that opens its record when clicked (e.g. Data Health). */
+.clickable-row {
+  cursor: pointer;
+}
+
+.clickable-row:hover td {
+  background: var(--surface-2);
+}
