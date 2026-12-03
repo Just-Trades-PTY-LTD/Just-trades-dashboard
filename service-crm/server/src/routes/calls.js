@@ -8,6 +8,7 @@ import { findLatestSaleForCancellation, findOriginalJob, isUserActive } from '..
 import { buildCallHistoryWorkbook } from '../lib/xlsxHistory.js';
 import { checkDetails, confirmationNeeded, applyDetails, detailsOf, checkCreditedTechnician, applyCreditedTechnician } from '../services/pendingCancellation.js';
 import { adelaideDateStamp } from '../lib/adelaideTime.js';
+import { quoteApprovedSaleIndex, saleForQuoteApprovedCall } from '../services/quoteApprovedSales.js';
 
 const PENDING_CANCELLATION_TRACKED_FIELDS = ['sale_id', 'job_number', 'date_logged', 'credited_technician_id', 'trade_id', 'reason_id', 'comments'];
 
@@ -313,10 +314,16 @@ export function listCalls({
   const rows = all(`${SELECT_SQL} ${whereSql} ORDER BY c.call_at DESC`, params);
   const counts = getHistoryCounts('call', rows.map((r) => r.id));
   const lastEdited = getLastEditedInfo('call', rows.map((r) => r.id));
+  // Quote approved calls: whether their Quote Approved Later sale is logged (read-only).
+  const qalIndex = rows.some((r) => r.call_type === 'Quote approved') ? quoteApprovedSaleIndex() : null;
   return rows.map((r) => {
     const row = toRow(r);
     row.historyCount = counts[r.id] || 0;
     row.linkedJob = r.job_number ? !!findOriginalJob(r.job_number) : false;
+    if (r.call_type === 'Quote approved') {
+      const sale = saleForQuoteApprovedCall(qalIndex, r.job_number);
+      row.quoteSale = sale ? { logged: true, saleId: sale.id, invoiceNumber: sale.invoiceNumber } : { logged: false };
+    }
     const le = lastEdited[r.id];
     row.lastEditedByName = le?.by || '';
     row.lastEditedAt = le?.at || '';

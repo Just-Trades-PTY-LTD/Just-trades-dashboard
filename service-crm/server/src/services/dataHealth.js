@@ -1,5 +1,6 @@
 import { all, get } from '../db/index.js';
 import { knockbackFlagConflicts } from '../lib/archive.js';
+import { quoteApprovedCallsWithoutSale } from './quoteApprovedSales.js';
 
 // Read-only "Data health check" (Settings -> Data health, admins only).
 // Lists the existing records each known data issue from the full bug test
@@ -413,6 +414,32 @@ export function runDataHealthChecks() {
           explanation: 'Which source gets credit for the sale can change with the report date range. Usually one call should not be a booked Lead.',
           effect: rows.length ? 'Correcting the duplicate call fixes the attribution; the reporting rule itself is a decision to agree first.' : '',
           columns: ['jobNumber', 'bookedLeadCalls', 'calls'],
+        },
+        rows
+      )
+    );
+  }
+
+  // Quote approved calls with no Quote Approved Later sale logged yet.
+  {
+    const rows = quoteApprovedCallsWithoutSale().map((c) => ({
+      callDate: String(c.call_at || '').replace('T', ' '),
+      jobNumber: c.job_number || '',
+      suburb: c.suburb || '',
+      handledBy: c.handled_by || '',
+    }));
+    checks.push(
+      check(
+        {
+          id: 'quoteApprovedNoSale',
+          finding: 'Sales tracking',
+          title: 'Quote approved calls with no sale logged',
+          explanation:
+            'A Quote approved call was logged in Calls, but no Existing Job — Quote Approved Later sale has that Job Number yet, so the sale is not in the sales figures.',
+          effect: rows.length
+            ? 'Log the sale under Jobs & Sales → Log an entry → Existing Job — Quote Approved Later, with this Job Number (as the original or New Job Number). It clears by itself once logged, however old the quote. Archive the call if it was logged by mistake.'
+            : '',
+          columns: ['callDate', 'jobNumber', 'suburb', 'handledBy'],
         },
         rows
       )
