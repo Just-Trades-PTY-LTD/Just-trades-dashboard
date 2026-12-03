@@ -750,6 +750,8 @@ td.clickable-stat {
 
 .drilldown-panel {
   width: 100%;
+  /* Never wider than the screen, whatever is inside (phones). */
+  min-width: 0;
   max-width: 1180px;
   max-height: calc(100vh - 64px);
   display: flex;
@@ -1343,4 +1345,25 @@ td.clickable-stat {
 
 .clickable-row:hover td {
   background: var(--surface-2);
+}
+
+/* Phones: a wide table (other than the card lists) scrolls inside its own
+   box instead of making the whole page scroll sideways. */
+@media (max-width: 640px) {
+  table.data-table:not(.list-cards) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Phones: the page itself never scrolls sideways (e.g. a chart's hidden
+   tooltip sitting off to the right). Wide tables and cards scroll inside
+   their own boxes instead. */
+@media (max-width: 640px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
 }

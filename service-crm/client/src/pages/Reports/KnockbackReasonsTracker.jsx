@@ -110,7 +110,7 @@ export default function KnockbackReasonsTracker({ readOnly, onOwnReason, layout,
               No knockbacks match these filters yet.
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: 16, alignItems: 'start' }}>
               <BarCardBody
                 data={chartData}
                 color="var(--chart-orange)"

@@ -141,7 +141,7 @@ export default function ArofloTest() {
         New Job form.
       </div>
 
-      <div className="panel" style={{ padding: 16, marginBottom: 16, display: 'flex', gap: 12, alignItems: 'flex-end' }}>
+      <div className="panel" style={{ padding: 16, marginBottom: 16, display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <TextField label="AroFlo job number" value={jn} onChange={setJn} placeholder="e.g. 1377" />
         <button className="btn btn-primary" type="button" disabled={loading || !jn.trim()} onClick={runLookup}>
           {loading ? 'Looking up…' : 'Look up'}
@@ -196,7 +196,7 @@ export default function ArofloTest() {
           Runs the most recent AroFlo jobs through today&apos;s suburb matcher and the proposed one. Read-only: about one AroFlo
           request per job. Only a short address summary is shown (no house number or full street), and nothing is stored.
         </div>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <TextField label="Recent jobs to check (1–40)" value={suburbCount} onChange={setSuburbCount} />
           <button
             className="btn"
