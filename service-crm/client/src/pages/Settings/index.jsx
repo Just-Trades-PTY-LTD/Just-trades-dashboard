@@ -33,7 +33,7 @@ const SETTINGS_GROUPS = [
   },
 ];
 
-export default function SettingsPage({ sub, setSub, isAdmin }) {
+export default function SettingsPage({ sub, setSub, isAdmin, jumpToJN }) {
   const { refresh } = useSettings();
 
   if (!isAdmin) {
@@ -62,7 +62,7 @@ export default function SettingsPage({ sub, setSub, isAdmin }) {
       {page === 'users' && <Users />}
       {page === 'data' && <DataPanel />}
       {page === 'activity' && <Activity />}
-      {page === 'data-health' && <DataHealth />}
+      {page === 'data-health' && <DataHealth jumpToJN={jumpToJN} />}
       {page === 'aroflo-mappings' && <ArofloMappings />}
       {page === 'aroflo-lead-sources' && <ArofloLeadSources />}
       {page === 'aroflo-test' && <ArofloTest />}

@@ -1,7 +1,23 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
 import ArchiveDialog from '../../components/ArchiveDialog.jsx';
-import { fmtDateTime } from '../../lib/displayDate.js';
+import { fmtDate, fmtDateTime } from '../../lib/displayDate.js';
+import RecordsModal from '../../components/RecordsModal.jsx';
+
+// Which entries a row opens: its Job Number(s) / invoice in Jobs & Sales,
+// and the call(s) for call-based checks.
+const CALL_CHECKS = new Set(['bookedLeadNoJobNumber', 'quoteApprovedNoSale', 'conflictingLeadSources', 'pendingCancellationNotRecorded', 'pendingCancellationOnUpsell']);
+function recordsFor(c, r) {
+  const jobNumbers = [...new Set([r.jobNumber, r.saleJobNumber, r.linkedJobNumber, r.newJobNumber].map((v) => String(v ?? '').trim()).filter(Boolean))];
+  return {
+    title: `${c.title}${jobNumbers.length ? ` — JN ${jobNumbers.join(' / ')}` : r.invoiceNumber ? ` — invoice ${r.invoiceNumber}` : ''}`,
+    jobNumbers,
+    invoiceNumber: c.id === 'duplicateInvoices' ? r.invoiceNumber : '',
+    callIds: r.callId ? [r.callId] : [],
+    showCalls: CALL_CHECKS.has(c.id),
+    showEntries: c.id !== 'bookedLeadNoJobNumber',
+  };
+}
 
 // Settings -> Data health. Read-only: lists existing records affected by
 // each known data issue (see server/src/services/dataHealth.js), so any fix
@@ -53,11 +69,12 @@ const LABELS = {
 function cell(key, value) {
   if (value === null || value === undefined || value === '') return '—';
   if (key === 'callDate') return fmtDateTime(value);
+  if (/Date(Logged)?$/.test(key) || key === 'dateLogged' || key === 'visitDate') return fmtDate(value);
   if (key === 'saleValue' || key === 'upsellValue') return `$${Number(value).toLocaleString('en-AU', { maximumFractionDigits: 2 })}`;
   return String(value);
 }
 
-function Check({ c, onAction }) {
+function Check({ c, onAction, onOpen }) {
   const [open, setOpen] = useState(false);
   const clean = c.count === 0;
   return (
@@ -73,6 +90,7 @@ function Check({ c, onAction }) {
       {!clean && (
         <>
           {c.effect && <div style={{ fontSize: 12.5, marginTop: 6 }}>{c.effect}</div>}
+          {open && <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 6 }}>Click a row to open that entry and fix it.</div>}
           <button className="btn btn-sm" type="button" style={{ marginTop: 8 }} onClick={() => setOpen((v) => !v)}>
             {open ? 'Hide records' : `Show ${c.count} record${c.count === 1 ? '' : 's'}`}
           </button>
@@ -89,7 +107,7 @@ function Check({ c, onAction }) {
                 </thead>
                 <tbody>
                   {c.rows.map((r, i) => (
-                    <tr key={i}>
+                    <tr key={i} className="clickable-row" onClick={() => onOpen(recordsFor(c, r))} title="Open this entry to fix it">
                       {c.columns.map((k) => (
                         <td key={k}>{cell(k, r[k])}</td>
                       ))}
@@ -98,7 +116,14 @@ function Check({ c, onAction }) {
                           {r.conflict ? (
                             <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Not available — review the conflict first</span>
                           ) : (
-                            <button className="btn btn-sm" type="button" onClick={() => onAction({ knockbackFlagJobId: r.jobId })}>
+                            <button
+                              className="btn btn-sm"
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onAction({ knockbackFlagJobId: r.jobId });
+                              }}
+                            >
                               Correct knockback flag…
                             </button>
                           )}
@@ -116,10 +141,11 @@ function Check({ c, onAction }) {
   );
 }
 
-export default function DataHealth() {
+export default function DataHealth({ jumpToJN }) {
   const [state, setState] = useState({ loading: true });
   const [actionRequest, setActionRequest] = useState(null);
   const [notice, setNotice] = useState('');
+  const [records, setRecords] = useState(null);
 
   function run() {
     setState({ loading: true });
@@ -152,8 +178,18 @@ export default function DataHealth() {
       {state.error && <div className="notice error panel">{state.error}</div>}
       {notice && <div className="notice panel" style={{ marginBottom: 12 }}>{notice}</div>}
       {state.data?.checks.map((c) => (
-        <Check key={c.id} c={c} onAction={setActionRequest} />
+        <Check key={c.id} c={c} onAction={setActionRequest} onOpen={setRecords} />
       ))}
+      {records && (
+        <RecordsModal
+          {...records}
+          jumpToJN={jumpToJN}
+          onClose={(changed) => {
+            setRecords(null);
+            if (changed) run();
+          }}
+        />
+      )}
       {actionRequest && (
         <ArchiveDialog
           request={actionRequest}

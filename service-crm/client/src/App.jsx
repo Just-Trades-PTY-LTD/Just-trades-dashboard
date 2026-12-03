@@ -234,7 +234,7 @@ export default function App() {
           />
         )}
         {activeModule === 'account' && <MyAccount user={user} />}
-        {activeModule === 'settings' && isAdmin && <SettingsPage sub={nav.settings.sub} setSub={setSettingsSub} isAdmin={isAdmin} />}
+        {activeModule === 'settings' && isAdmin && <SettingsPage sub={nav.settings.sub} setSub={setSettingsSub} isAdmin={isAdmin} jumpToJN={jumpToJN} />}
         </ErrorBoundary>
       </div>
     </SettingsProvider>

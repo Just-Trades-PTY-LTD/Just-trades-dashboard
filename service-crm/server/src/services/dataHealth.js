@@ -121,7 +121,7 @@ export function runDataHealthChecks() {
           finding: 'Cancellations',
           title: 'Pending Cancellations with no cancellation recorded',
           explanation:
-            "These were logged without choosing Entire invoice / Part of the work and a lost value, so they don't change any sales figure yet. Open the cancellation's call in Calls & Contacts, choose the invoice and record the cancellation; the sales figures then update for the original invoice period.",
+            "These were logged without choosing Entire invoice / Part of the work and a lost value, so they don't change any sales figure yet. Open the cancellation's call in the Calls tab, choose the invoice and record the cancellation; the sales figures then update for the original invoice period.",
           effect: rows.length ? `Recording them could take up to $${sum(rows, 'saleValue')} ex GST off sales in their invoice periods.` : '',
           columns: ['jobNumber', 'dateLogged', 'technician', 'invoiceNumber', 'invoiceDate', 'saleValue'],
         },
@@ -371,7 +371,7 @@ export function runDataHealthChecks() {
   // 12. Booked Lead calls with no Job Number.
   {
     const rows = all(
-      `SELECT substr(c.call_at, 1, 10) AS callDate, ls.name AS leadSource, u.name AS handledBy
+      `SELECT c.id AS callId, substr(c.call_at, 1, 10) AS callDate, ls.name AS leadSource, u.name AS handledBy
        FROM calls c
        LEFT JOIN list_items ls ON ls.id = c.lead_source_id
        LEFT JOIN users u ON u.id = c.handled_by_user_id
@@ -423,6 +423,7 @@ export function runDataHealthChecks() {
   // Quote approved calls with no Quote Approved Later sale logged yet.
   {
     const rows = quoteApprovedCallsWithoutSale().map((c) => ({
+      callId: c.id,
       callDate: String(c.call_at || '').replace('T', ' '),
       jobNumber: c.job_number || '',
       suburb: c.suburb || '',
