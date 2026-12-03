@@ -1,5 +1,5 @@
 import { all } from '../db/index.js';
-import { countArofloCalls, listBusinessUnits, listTaskLabours, listTaskSchedules, listTasksPage, probeListing } from './client.js';
+import { countArofloCalls, listBusinessUnits, listTaskLabours, listTaskSchedules, listTasksPage, paced, probeListing } from './client.js';
 import { toLocalDateTime } from './activity.js';
 import { asText } from './values.js';
 
@@ -113,7 +113,13 @@ function evaluateProbe(res, kind, from, to) {
  * active CRM technician between `from` and `to` (inclusive, Adelaide dates):
  * newest jobs first, then each candidate job's labour. One entry per Job
  * Number, whatever the number of visits. Never touches the CRM. */
-export async function collectLabourJobs(businessUnitId, from, to) {
+// Paced (see aroflo/client.js): one request at a time, spaced out, so a
+// long check never trips AroFlo's "too many requests" limit.
+export function collectLabourJobs(businessUnitId, from, to) {
+  return paced(() => collectLabourJobsNow(businessUnitId, from, to));
+}
+
+async function collectLabourJobsNow(businessUnitId, from, to) {
   const earliestCreated = addDays(from, -LOOKBACK_DAYS);
   const tasks = [];
   let taskPages = 0;
@@ -153,7 +159,9 @@ export async function collectLabourJobs(businessUnitId, from, to) {
       labourRequests += 1;
       // Labour entered, and booked visits (schedules) — both read-only.
       // eslint-disable-next-line no-await-in-loop
-      const [labours, schedules] = await Promise.all([listTaskLabours(t.id), listTaskSchedules(businessUnitId, t.id)]);
+      const labours = await listTaskLabours(t.id);
+      // eslint-disable-next-line no-await-in-loop
+      const schedules = await listTaskSchedules(businessUnitId, t.id);
       if (labours === null || schedules === null) labourUnavailable += 1;
       const seen = [
         ...(labours || []).map((l) => ({ d: asText(l.date).slice(0, 10) || day(l.startTime), name: personName(l.user), source: 'labour' })),
@@ -219,13 +227,13 @@ export async function runMissingEntriesTest({ from, to }) {
 
   // 1. Date filters AroFlo might honour.
   const filterTests = [];
-  const { calls: filterCalls } = await countArofloCalls(async () => {
+  const { calls: filterCalls } = await countArofloCalls(() => paced(async () => {
     for (const [path, params, label, kind] of dateFilterCandidates(bu.id, from, to)) {
       // eslint-disable-next-line no-await-in-loop
       const res = await probeListing(path, params, label);
       filterTests.push({ label, ...evaluateProbe(res, kind, from, to) });
     }
-  });
+  }));
 
   // 2. The approach that always works.
   const collected = await collectLabourJobs(bu.id, from, to);
