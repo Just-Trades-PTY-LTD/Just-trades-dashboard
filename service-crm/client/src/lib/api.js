@@ -201,6 +201,8 @@ export const api = {
     lookup: (jn, { activity } = {}) => request('GET', `/aroflo/lookup${qs({ jn, activity: activity ? 1 : undefined })}`),
     // Calls & Contacts: the automatic Repeat customer check (read-only).
     leadHistory: (jn, excludeCallId) => request('GET', `/aroflo/lead-history${qs({ jn, excludeCallId })}`),
+    // Quote Approved Later: the New JN's customer's earlier jobs, as suggestions (read-only).
+    quoteOrigins: (jn) => request('GET', `/aroflo/quote-origins${qs({ jn })}`),
     // Calls & Contacts Pending Cancellation: the Job Number's invoices (read-only).
     pendingCancellationInvoices: (jn, pendingCancellationId) => request('GET', `/aroflo/pending-cancellation-invoices${qs({ jn, pendingCancellationId })}`),
   },
