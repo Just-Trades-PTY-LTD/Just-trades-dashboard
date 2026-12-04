@@ -354,6 +354,21 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
   const [missingJn, setMissingJn] = useState('');
   // The day the technician first attended (from AroFlo) — becomes the visit date.
   const [missingDate, setMissingDate] = useState('');
+  // Quote Approved Later: the New JN's customer's earlier AroFlo jobs, offered
+  // as suggestions for the Original Job Number — never filled in on its own.
+  const [quoteOrigins, setQuoteOrigins] = useState(null); // { jn, loading, data, error }
+  const [pickedOrigin, setPickedOrigin] = useState('');
+  async function loadQuoteOrigins(newJn) {
+    const jn = String(newJn || '').trim();
+    if (!jn) return;
+    setQuoteOrigins({ jn, loading: true });
+    try {
+      const data = await api.aroflo.quoteOrigins(jn);
+      setQuoteOrigins((cur) => (cur?.jn === jn ? { jn, data } : cur));
+    } catch (err) {
+      setQuoteOrigins((cur) => (cur?.jn === jn ? { jn, error: err.message } : cur));
+    }
+  }
   // "Log the sale" from a Quote approved call (see App.jsx logQuoteSaleFor).
   const [quoteSaleJn, setQuoteSaleJn] = useState('');
   useEffect(() => {
@@ -1253,6 +1268,17 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
             ) : (
               <>
                 <input className="mono" placeholder="e.g. 10432" value={form.jobNumber} onChange={(e) => patch({ jobNumber: e.target.value })} />
+                {!editing && quoteOrigins && quoteOrigins.jn === form.newJobNumber.trim() && (
+                  <QuoteOriginList
+                    state={quoteOrigins}
+                    current={form.jobNumber.trim()}
+                    picked={pickedOrigin}
+                    onPick={(jn) => {
+                      patch({ jobNumber: jn });
+                      setPickedOrigin(jn);
+                    }}
+                  />
+                )}
                 {followOnSource ? (
                   <FollowOnBox
                     jobNumber={form.jobNumber}
@@ -1286,7 +1312,10 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
               className="btn"
               type="button"
               disabled={!form.newJobNumber.trim() || arofloLoading}
-              onClick={() => runArofloLookup(form.newJobNumber, { applySuburb: false })}
+              onClick={() => {
+                runArofloLookup(form.newJobNumber, { applySuburb: false });
+                if (!editing) loadQuoteOrigins(form.newJobNumber);
+              }}
               style={{ marginTop: 6, width: '100%' }}
             >
               {arofloLoading ? 'Looking up…' : 'Look up in AroFlo'}
@@ -2096,6 +2125,63 @@ function UpsellAroflo({ separate, sepLookup, originalInvoices, suggestion, form,
             Use {upsellMoney(suggestion.offer)}
           </button>
         </>
+      )}
+    </div>
+  );
+}
+
+// Earlier AroFlo jobs for the New Job Number's customer — suggestions only.
+// The usual origin (a CRM knockback at the same address) is marked; every
+// other job says why it's probably not the one. Picking one only fills the
+// Original Job Number; the normal check under it then shows that job.
+function QuoteOriginList({ state, current, picked, onPick }) {
+  if (state.loading) return <div className="lookup-box" style={{ marginTop: 6 }}>Looking for this customer&apos;s earlier jobs in AroFlo…</div>;
+  if (state.error) return <div className="lookup-box lookup-missing" style={{ marginTop: 6 }}>{state.error}</div>;
+  const d = state.data || {};
+  if (!d.found) return <div className="lookup-box lookup-missing" style={{ marginTop: 6 }}>{d.message || 'Earlier jobs could not be listed.'}</div>;
+  if (!d.jobs?.length) {
+    return (
+      <div className="lookup-box lookup-missing" style={{ marginTop: 6 }} data-testid="quote-origins">
+        {d.message || 'No earlier AroFlo jobs for this customer — enter the Original Job Number yourself.'}
+      </div>
+    );
+  }
+  return (
+    <div className="quote-origins" data-testid="quote-origins">
+      <div style={{ fontWeight: 600, fontSize: 12.5 }}>Which job did this quote come from? This customer&apos;s earlier AroFlo jobs:</div>
+      <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', margin: '2px 0 6px' }}>
+        Suggestions only — nothing is filled in until you choose. Only pick the job the quote was actually made on.
+      </div>
+      {d.jobs.map((j) => {
+        const chosen = current === j.jobNumber;
+        return (
+          <div key={j.jobNumber} className={`quote-origin${j.likely ? ' likely' : ''}${chosen ? ' chosen' : ''}`}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <strong className="mono">JN {j.jobNumber}</strong>
+              {j.likely && <span className="badge badge-success" style={{ marginLeft: 6 }}>Likely</span>}
+              <span style={{ color: 'var(--ink-muted)' }}>
+                {' '}
+                · {j.taskType || '—'} · {j.date ? fmtDate(j.date) : '—'} ·{' '}
+                {j.sameAddress === true ? 'same address' : j.sameAddress === false ? 'different address' : 'address not compared'}
+              </span>
+              <div style={{ fontSize: 11.5, color: j.crm?.likely ? 'var(--success)' : 'var(--warn)' }}>{j.crm?.text}</div>
+            </div>
+            {chosen ? (
+              <span style={{ fontSize: 12, color: 'var(--success)' }}>✓ Chosen</span>
+            ) : (
+              <button type="button" className={`btn btn-sm${j.likely ? ' btn-primary' : ''}`} onClick={() => onPick(j.jobNumber)}>
+                {j.likely ? 'Use this' : 'Use anyway'}
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {d.more > 0 && <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>{d.more} older job(s) not shown.</div>}
+      {d.note && <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>{d.note}</div>}
+      {picked && picked === current && (
+        <div style={{ fontSize: 12, marginTop: 6 }} data-testid="quote-origin-check">
+          Check the job details shown for JN {picked} match the job this quote came from before saving.
+        </div>
       )}
     </div>
   );

@@ -23,6 +23,7 @@ import { findSeparateUpsellForInvoice } from '../services/upsell.js';
 import { resolveLeadSourceValues } from '../aroflo/leadSourceMapping.js';
 import { gatherCustomerHistory, callbackEvidence, repeatDecision } from '../aroflo/repeatCheck.js';
 import { LEAD_SOURCE_FIELD_NAMES } from '../aroflo/customerHistory.js';
+import { quoteOriginSuggestions } from '../aroflo/quoteOrigins.js';
 
 // Production New Job lookup — a clean, already-decided summary for the real
 // form, never the raw AroFlo shapes the admin-only /aroflo-test page shows.
@@ -132,6 +133,23 @@ export function createArofloLookupRouter() {
     } catch (err) {
       if (err instanceof ArofloNotConfiguredError) return done({ found: false, kind: 'unavailable', message: 'AroFlo lookup is not currently configured.' });
       if (err instanceof ArofloRequestError) return done({ found: false, kind: 'unavailable', message: 'AroFlo could not be reached for the customer history check.' });
+      throw err;
+    }
+  }));
+
+  // Quote Approved Later: the New Job Number's customer's earlier AroFlo
+  // jobs, as suggestions for the Original Job Number (staff pick one, or
+  // none — nothing is filled in automatically). Read-only; privacy-safe
+  // (no addresses, phones or emails returned).
+  router.get('/quote-origins', safe(async (req, res) => {
+    const jn = (req.query.jn || '').trim();
+    if (!jn) return res.status(400).json({ error: 'Please enter the New Job Number.' });
+    try {
+      const { result, calls } = await countArofloCalls(() => quoteOriginSuggestions(jn));
+      return res.json({ ...result, requests: calls });
+    } catch (err) {
+      if (err instanceof ArofloNotConfiguredError) return res.json({ found: false, message: 'AroFlo lookup is not currently configured.' });
+      if (err instanceof ArofloRequestError) return res.json({ found: false, message: 'AroFlo could not be reached for earlier jobs.' });
       throw err;
     }
   }));
