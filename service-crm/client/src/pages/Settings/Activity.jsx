@@ -75,7 +75,9 @@ export default function Activity() {
                   <td className="nowrap">{fmtDateTime(r.at)}</td>
                   <td>{r.by}</td>
                   <td>
-                    {r.action === 'created' ? (
+                    {r.action === 'deleted' ? (
+                      <span className="badge badge-alert">Deleted</span>
+                    ) : r.action === 'created' ? (
                       <span className="badge badge-success">Created</span>
                     ) : (
                       <span className="badge badge-info">Edited</span>
