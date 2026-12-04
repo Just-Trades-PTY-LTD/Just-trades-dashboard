@@ -4,7 +4,7 @@ import { all, get, run, transaction } from '../db/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { detailsOf } from '../services/pendingCancellation.js';
 import { upsellInvoiceMode, separateInvoiceProblem } from '../services/upsell.js';
-import { recordAudit, getHistory, getHistoryCounts, getLastEditedInfo } from '../lib/audit.js';
+import { recordAudit, recordDeletion, getHistory, getHistoryCounts, getLastEditedInfo } from '../lib/audit.js';
 import { adelaideDateStamp } from '../lib/adelaideTime.js';
 import { mergeId } from '../lib/merge.js';
 import { checkNewJobLead, checkNewJobLeadEdit } from '../lib/leadRules.js';
@@ -1764,6 +1764,16 @@ export function createTechSalesRouter() {
   router.patch('/pending-cancellations/:id', (req, res) => res.status(405).json({ error: PENDING_CANCELLATION_READ_ONLY }));
 
   // ---- Archive / delete (generic across the four underlying tables) ----
+  // History kept for a permanent delete, per table.
+  const DELETION_HISTORY = {
+    jobs: { entityType: 'job', fields: JOB_TRACKED_FIELDS },
+    sales: { entityType: 'sale', fields: SALE_TRACKED_FIELDS },
+    call_backs: { entityType: 'call_back', fields: CALL_BACK_TRACKED_FIELDS },
+    pending_cancellations: {
+      entityType: 'pending_cancellation',
+      fields: ['sale_id', 'job_number', 'date_logged', 'credited_technician_id', 'trade_id', 'reason_id', 'comments'],
+    },
+  };
   const TABLE_BY_KIND = {
     new_job_no_sale: 'jobs',
     new_job_sale_made: 'jobs',
@@ -1788,7 +1798,14 @@ export function createTechSalesRouter() {
       return res.status(405).json({ error: PENDING_CANCELLATION_CALL_ONLY });
     }
     try {
-      run(`DELETE FROM ${table} WHERE id = ?`, [req.params.id]);
+      transaction(() => {
+        // Recorded in history first (who, when, what it was) — undone with
+        // the delete if the delete itself is refused below.
+        const record = get(`SELECT * FROM ${table} WHERE id = ?`, [req.params.id]);
+        const { entityType, fields } = DELETION_HISTORY[table];
+        recordDeletion({ entityType, entityId: Number(req.params.id), record, fields, userId: req.user.id });
+        run(`DELETE FROM ${table} WHERE id = ?`, [req.params.id]);
+      });
       res.json({ ok: true });
     } catch (err) {
       // A job/sale that's still linked to another record (a job's own sale,

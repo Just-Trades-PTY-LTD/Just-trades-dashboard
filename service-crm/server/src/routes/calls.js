@@ -2,7 +2,7 @@ import { recordItemGuard } from '../services/settingsCatalog.js';
 import { Router } from 'express';
 import { all, get, run, transaction } from '../db/index.js';
 import { requireAuth } from '../middleware/auth.js';
-import { recordAudit, getHistory, getHistoryCounts, getLastEditedInfo } from '../lib/audit.js';
+import { recordAudit, recordDeletion, getHistory, getHistoryCounts, getLastEditedInfo } from '../lib/audit.js';
 import { mergeId } from '../lib/merge.js';
 import { findLatestSaleForCancellation, findOriginalJob, isUserActive } from '../services/lookup.js';
 import { buildCallHistoryWorkbook } from '../lib/xlsxHistory.js';
@@ -542,7 +542,13 @@ export function createCallsRouter() {
 
   router.delete('/:id', (req, res) => {
     transaction(() => {
-      const call = get('SELECT pending_cancellation_id FROM calls WHERE id = ?', [req.params.id]);
+      const call = get('SELECT * FROM calls WHERE id = ?', [req.params.id]);
+      // Recorded in history first: who deleted it, when, and what it was.
+      recordDeletion({ entityType: 'call', entityId: Number(req.params.id), record: call, fields: TRACKED_FIELDS, userId: req.user.id });
+      if (call?.pending_cancellation_id) {
+        const pc = get('SELECT * FROM pending_cancellations WHERE id = ?', [call.pending_cancellation_id]);
+        recordDeletion({ entityType: 'pending_cancellation', entityId: call.pending_cancellation_id, record: pc, fields: PENDING_CANCELLATION_TRACKED_FIELDS, userId: req.user.id });
+      }
       run('DELETE FROM calls WHERE id = ?', [req.params.id]);
       if (call?.pending_cancellation_id) run('DELETE FROM pending_cancellations WHERE id = ?', [call.pending_cancellation_id]);
     });

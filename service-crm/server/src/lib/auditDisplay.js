@@ -180,6 +180,18 @@ function describeOne(changes, names) {
     return names[kind]?.get(Number(v)) ?? `${deleted} (ID ${v})`;
   };
   const out = [];
+  // A permanent delete: "Deleted permanently", then what the record held.
+  if (changes && changes.deleted_permanently) {
+    out.push('Deleted permanently');
+    for (const [field, chRaw] of Object.entries(changes)) {
+      if (field === 'deleted_permanently') continue;
+      const ch = chRaw || {};
+      if (field === 'aroflo_invoice_id') continue;
+      if (REF_FIELDS[field]) out.push(`${REF_FIELDS[field].label}: ${ref(REF_FIELDS[field].kind, REF_FIELDS[field].deleted, ch.from)}`);
+      else out.push(`${fieldLabel(field)}: ${plainValue(field, ch.from)}`);
+    }
+    return out;
+  }
   for (const [field, chRaw] of Object.entries(changes || {})) {
     const ch = chRaw || {};
     if (LINKS[field]) {

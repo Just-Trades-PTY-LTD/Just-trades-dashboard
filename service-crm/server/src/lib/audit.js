@@ -22,6 +22,25 @@ export function recordAudit({ entityType, entityId, before, after, fields, userI
   ]);
 }
 
+/** A permanent delete, recorded in history BEFORE the record is removed:
+ * who, when, and what it held (its tracked fields, as they were). The
+ * marker `deleted_permanently` makes it read as "Deleted permanently" in
+ * the record's History and in Activity history. Nothing else is changed. */
+export function recordDeletion({ entityType, entityId, record, fields, userId }) {
+  if (!record) return;
+  const changes = { deleted_permanently: { from: null, to: true } };
+  for (const field of fields) {
+    const v = record[field];
+    if (v !== null && v !== undefined && v !== '') changes[field] = { from: v, to: null };
+  }
+  run('INSERT INTO audit_log (entity_type, entity_id, changes_json, changed_by_user_id) VALUES (?, ?, ?, ?)', [
+    entityType,
+    entityId,
+    JSON.stringify(changes),
+    userId || null,
+  ]);
+}
+
 export function getHistory(entityType, entityId) {
   const rows = all(
     `SELECT a.id, a.changes_json, a.changed_at, u.name AS changed_by
@@ -179,16 +198,24 @@ export function listActivity({ from, to, userId, entityType, limit = 100, offset
 
   return {
     total,
-    rows: withReadableChanges(rows.map((r) => ({
-      id: r.id,
-      at: r.changed_at,
-      by: r.changed_by || 'Unknown',
-      action: r.is_created ? 'created' : 'edited',
-      entityType: r.entity_type,
-      entityTypeLabel: ENTITY_TYPE_LABELS[r.entity_type] || r.entity_type,
-      entityId: r.entity_id,
-      record: labelsByType[r.entity_type]?.[r.entity_id] || `${ENTITY_TYPE_LABELS[r.entity_type] || r.entity_type} #${r.entity_id} (deleted)`,
-      changes: JSON.parse(r.changes_json),
-    }))),
+    rows: withReadableChanges(rows.map((r) => {
+      const changes = JSON.parse(r.changes_json);
+      const deleted = !!changes.deleted_permanently;
+      const typeLabel = ENTITY_TYPE_LABELS[r.entity_type] || r.entity_type;
+      const jn = changes.job_number?.from;
+      return {
+        id: r.id,
+        at: r.changed_at,
+        by: r.changed_by || 'Unknown',
+        action: deleted ? 'deleted' : r.is_created ? 'created' : 'edited',
+        entityType: r.entity_type,
+        entityTypeLabel: typeLabel,
+        entityId: r.entity_id,
+        record:
+          labelsByType[r.entity_type]?.[r.entity_id] ||
+          `${typeLabel} #${r.entity_id}${jn ? ` (JN ${String(jn).trim()})` : ''} (deleted)`,
+        changes,
+      };
+    })),
   };
 }
