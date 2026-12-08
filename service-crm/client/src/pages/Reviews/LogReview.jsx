@@ -11,8 +11,10 @@ function emptyForm() {
 export default function LogReview({ editing, onSaved, onCancelEdit, setNotice }) {
   const settings = useSettings();
   const [form, setForm] = useState(emptyForm());
+  const [techUnknown, setTechUnknown] = useState(() => !!editing && editing.technicians.length === 0);
 
   useEffect(() => {
+    setTechUnknown(!!editing && editing.technicians.length === 0);
     if (editing) {
       setForm({
         reviewDate: editing.reviewDate,
@@ -43,8 +45,12 @@ export default function LogReview({ editing, onSaved, onCancelEdit, setNotice })
       setNotice('Please select a Star Rating before saving.', true);
       return;
     }
-    if (form.technicianIds.length === 0) {
-      setNotice('Please select at least one Technician before saving.', true);
+    if (form.technicianIds.length === 0 && !techUnknown) {
+      setNotice('Please select at least one Technician — or tick "I don\'t know which technician".', true);
+      return;
+    }
+    if (form.technicianIds.length === 0 && !form.notes.trim()) {
+      setNotice('Add a note saying why the technician isn\'t known, then save.', true);
       return;
     }
     try {
@@ -56,7 +62,10 @@ export default function LogReview({ editing, onSaved, onCancelEdit, setNotice })
         setNotice('Review logged.');
       }
       onSaved();
-      if (!editing) setForm(emptyForm());
+      if (!editing) {
+        setForm(emptyForm());
+        setTechUnknown(false);
+      }
     } catch (err) {
       setNotice(err.message, true);
     }
@@ -80,12 +89,33 @@ export default function LogReview({ editing, onSaved, onCancelEdit, setNotice })
       </div>
 
       <div style={{ marginTop: 14 }}>
-        <MultiSelectField
-          label="Technician(s) *"
-          value={form.technicianIds}
-          onChange={(v) => patch({ technicianIds: v })}
-          options={technicianOptions}
-        />
+        {!techUnknown && (
+          <MultiSelectField
+            label="Technician(s) *"
+            value={form.technicianIds}
+            onChange={(v) => patch({ technicianIds: v })}
+            options={technicianOptions}
+          />
+        )}
+        {/* Unknown technician: saved with none, a note is required, and a
+            technician can be added later by editing the review. */}
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 13.5 }} data-testid="review-tech-unknown">
+          <input
+            type="checkbox"
+            checked={techUnknown}
+            onChange={(e) => {
+              setTechUnknown(e.target.checked);
+              if (e.target.checked) patch({ technicianIds: [] });
+            }}
+          />
+          I don&apos;t know which technician
+        </label>
+        {techUnknown && (
+          <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 4 }}>
+            Saved with no technician and shown as &quot;No technician (unknown)&quot; in the report. Add a note below saying why — you can add the
+            technician later by editing this review.
+          </div>
+        )}
       </div>
 
       <div className="grid-form" style={{ marginTop: 14 }}>
@@ -94,7 +124,7 @@ export default function LogReview({ editing, onSaved, onCancelEdit, setNotice })
 
       <div style={{ marginTop: 14 }}>
         <TextAreaField
-          label="Notes or Review Reference (optional)"
+          label={techUnknown ? 'Notes or Review Reference * (say why the technician is unknown)' : 'Notes or Review Reference (optional)'}
           value={form.notes}
           onChange={(v) => patch({ notes: v })}
           placeholder="Anything relevant — a quote/link, or what the review said"
