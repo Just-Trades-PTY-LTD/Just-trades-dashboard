@@ -103,7 +103,7 @@ const isJobKind = (e) => e.kind === 'new_job_no_sale' || e.kind === 'new_job_sal
 // same convention as "View original job"/"linked callback" above). Saving
 // fires a second, independent call after the job itself already exists —
 // see routes/followUps.js's own POST, which requires a real job id.
-function FollowUpCell({ entry, openFollowUp, onChanged, setNotice }) {
+export function FollowUpCell({ entry, openFollowUp, onChanged, setNotice }) {
   const [open, setOpen] = useState(false);
   const [dueDate, setDueDate] = useState('');
   const [saving, setSaving] = useState(false);
