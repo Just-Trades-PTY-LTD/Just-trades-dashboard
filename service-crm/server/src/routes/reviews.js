@@ -63,6 +63,8 @@ function setTechnicians(reviewId, technicianIds) {
 // even though reviews have no archived column (not requested) — only 'all'
 // (the default, and the only value this route currently ever receives) has
 // any effect; the others are accepted harmlessly for forward compatibility.
+const NO_TECH_NEEDS_NOTE = "Choose a Technician, or tick \"I don't know which technician\" and add a note saying why.";
+
 export function listReviews({ from, to, technicianId, rating, ratingClass, reviewLinkSent, jobNumber, q } = {}) {
   const where = [];
   const params = [];
@@ -121,8 +123,11 @@ export function createReviewsRouter() {
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return res.status(400).json({ error: 'Please select a Star Rating from 1 to 5 before saving.' });
     }
-    if (!Array.isArray(b.technicianIds) || b.technicianIds.length === 0) {
-      return res.status(400).json({ error: 'Please select at least one Technician before saving.' });
+    // No technician is allowed only with a note saying why (the technician
+    // can be added later by editing the review).
+    if (!Array.isArray(b.technicianIds)) return res.status(400).json({ error: 'Please select at least one Technician before saving.' });
+    if (b.technicianIds.length === 0 && !String(b.notes || '').trim()) {
+      return res.status(400).json({ error: NO_TECH_NEEDS_NOTE });
     }
     const id = transaction(() => {
       const { lastInsertRowid } = run(
@@ -152,8 +157,12 @@ export function createReviewsRouter() {
       return res.status(400).json({ error: 'Please select a Star Rating from 1 to 5 before saving.' });
     }
     const technicianIds = b.technicianIds !== undefined ? b.technicianIds : null;
-    if (technicianIds !== null && (!Array.isArray(technicianIds) || technicianIds.length === 0)) {
+    if (technicianIds !== null && !Array.isArray(technicianIds)) {
       return res.status(400).json({ error: 'Please select at least one Technician before saving.' });
+    }
+    const techsAfter = technicianIds !== null ? technicianIds.length : get('SELECT COUNT(*) AS n FROM review_technicians WHERE review_id = ?', [req.params.id]).n;
+    if (techsAfter === 0 && !String(next.notes || '').trim()) {
+      return res.status(400).json({ error: NO_TECH_NEEDS_NOTE });
     }
     transaction(() => {
       run(

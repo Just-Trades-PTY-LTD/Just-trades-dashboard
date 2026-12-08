@@ -2090,6 +2090,8 @@ function reviewToDrilldownRow(r) {
   };
 }
 
+export const NO_TECHNICIAN = 'No technician (unknown)';
+
 export function computeReviewsReport({ from, to, technicianId, rating, ratingClass, reviewLinkSent } = {}) {
   const reviews = fetchReviewsRaw({ from, to, technicianId, rating, ratingClass, reviewLinkSent });
 
@@ -2110,6 +2112,12 @@ export function computeReviewsReport({ from, to, technicianId, rating, ratingCla
     });
   });
   const byTechnician = Object.values(byTechnicianMap).sort((a, b) => b.total - a.total);
+  // Reviews logged without a technician (unknown) still count in the totals,
+  // and get their own row so the table adds up.
+  const noTech = reviews.filter((r) => !r.technicians.length);
+  if (noTech.length) {
+    byTechnician.push({ name: NO_TECHNICIAN, total: noTech.length, positive: noTech.filter((r) => r.classification === 'Positive').length });
+  }
 
   return {
     kpis: { total, positive, neutral, negative, avgRating, linkSentYes, linkSentNo },
@@ -2119,7 +2127,8 @@ export function computeReviewsReport({ from, to, technicianId, rating, ratingCla
 
 export function drilldownReviews({ from, to, technicianId, rating, ratingClass, reviewLinkSent, metric, scopeTechnician }) {
   let reviews = fetchReviewsRaw({ from, to, technicianId, rating, ratingClass, reviewLinkSent });
-  if (scopeTechnician) reviews = reviews.filter((r) => r.technicians.some((t) => t.name === scopeTechnician));
+  if (scopeTechnician === NO_TECHNICIAN) reviews = reviews.filter((r) => !r.technicians.length);
+  else if (scopeTechnician) reviews = reviews.filter((r) => r.technicians.some((t) => t.name === scopeTechnician));
 
   const scopeLabel = scopeTechnician ? `${scopeTechnician} — ` : '';
   switch (metric) {

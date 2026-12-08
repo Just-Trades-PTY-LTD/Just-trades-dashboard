@@ -20,6 +20,9 @@ const CLASSIFICATION_OPTIONS = [
 ];
 const NOTES_PREVIEW_LENGTH = 60;
 
+// Filter value for reviews logged without a technician.
+const NO_TECH = 'none';
+
 function emptyFilters() {
   return { from: '', to: '', technicianId: '', rating: '', ratingClass: '', reviewLinkSent: '', jobNumber: '', q: '' };
 }
@@ -47,7 +50,9 @@ export default function ReviewHistory({ rows, loading, onEdit, embedded }) {
   const filtered = rows.filter((r) => {
     if (filters.from && r.reviewDate < filters.from) return false;
     if (filters.to && r.reviewDate > filters.to) return false;
-    if (filters.technicianId && !r.technicians.some((t) => String(t.id) === String(filters.technicianId))) return false;
+    if (filters.technicianId === NO_TECH) {
+      if (r.technicians.length) return false;
+    } else if (filters.technicianId && !r.technicians.some((t) => String(t.id) === String(filters.technicianId))) return false;
     if (filters.rating && String(r.rating) !== String(filters.rating)) return false;
     if (filters.ratingClass && r.classification !== filters.ratingClass) return false;
     if (filters.reviewLinkSent && r.reviewLinkSent !== filters.reviewLinkSent) return false;
@@ -71,7 +76,7 @@ export default function ReviewHistory({ rows, loading, onEdit, embedded }) {
               label="Technician"
               value={filters.technicianId}
               onChange={(v) => patch({ technicianId: v })}
-              options={withInactiveLabel(settings.technicians)}
+              options={[...withInactiveLabel(settings.technicians), { id: NO_TECH, name: 'No technician (unknown)' }]}
             />
             <FilterSelect label="Star rating" value={filters.rating} onChange={(v) => patch({ rating: v, ratingClass: '' })} options={RATING_OPTIONS} />
             <FilterSelect
@@ -126,7 +131,9 @@ export default function ReviewHistory({ rows, loading, onEdit, embedded }) {
                   <td>
                     <span className={`badge ${classificationBadgeClass(r.classification)}`}>{r.classification}</span>
                   </td>
-                  <td>{r.technicians.map((t) => t.name).join(', ') || '—'}</td>
+                  <td>
+                    {r.technicians.length ? r.technicians.map((t) => t.name).join(', ') : <span className="badge badge-warn">No technician (unknown)</span>}
+                  </td>
                   <td>{r.reviewLinkSent || '—'}</td>
                   <td className="mono">{r.jobNumber || '—'}</td>
                   <td style={{ maxWidth: 220, color: 'var(--ink-muted)', fontSize: 12.5 }} title={r.notes || undefined}>
