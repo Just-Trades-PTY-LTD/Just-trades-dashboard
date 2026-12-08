@@ -135,6 +135,8 @@ export default function TechSalesPage({
           prefillJobNumber={prefillJobNumber}
           prefillVisitDate={prefillVisitDate}
           prefillKind={prefillKind}
+          openFollowUp={openFollowUp}
+          onEntriesChanged={load}
           prefillJnField={prefillJnField}
           onPrefillUsed={() => {
             setPrefillJobNumber('');

@@ -17,6 +17,7 @@ import { textOnly } from '../../lib/textFields.js';
 import { nextLookupFill } from '../../lib/lookupFill.js';
 import { changeLead, switchNewJobKind, hasEnteredDetails, confirmMessage, NA } from '../../lib/leadTransitions.js';
 import { fmtDate, fmtDateTime } from '../../lib/displayDate.js';
+import { FollowUpCell } from './JobHistory.jsx';
 
 const ENTRY_TYPES = [
   ['new_job_no_sale', 'New Job — No Sale'],
@@ -266,7 +267,7 @@ function FollowOnBox({ jobNumber, source, alsoJob, confirmed, choseJob, onChoose
   );
 }
 
-export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, jumpToJN, prefillJobNumber, prefillVisitDate, prefillKind, prefillJnField, onPrefillUsed }) {
+export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, jumpToJN, prefillJobNumber, prefillVisitDate, prefillKind, prefillJnField, onPrefillUsed, openFollowUp, onEntriesChanged }) {
   const settings = useSettings();
   const [form, setForm] = useState(emptyForm());
   // Staff edits not yet saved (for the "new version" reload warning).
@@ -371,6 +372,9 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
   }
   // "Log the sale" from a Quote approved call (see App.jsx logQuoteSaleFor).
   const [quoteSaleJn, setQuoteSaleJn] = useState('');
+  // Follow-up added from the edit screen (see below).
+  const [followUpAdded, setFollowUpAdded] = useState(false);
+  useEffect(() => setFollowUpAdded(false), [editing]);
   useEffect(() => {
     if (prefillJobNumber && !editing && prefillKind) {
       // A fresh entry of that type with the Job Number in the right field.
@@ -1835,6 +1839,26 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
               options={settings.lists.knockback_reason}
               invalid={invalidFields.has('knockbackReasonId')}
             />
+          )}
+          {/* Editing a saved knockback: add a follow-up here, exactly as Job
+              history's "Add follow-up" does (it's saved straight away). */}
+          {editing && editing.kind === 'new_job_no_sale' && editing.knockback && !editing.archived && (
+            <div className="field" style={{ gridColumn: '1 / -1' }} data-testid="edit-followup">
+              <label>Follow-up</label>
+              {followUpAdded ? (
+                <div style={{ fontSize: 13, color: 'var(--success)' }}>Follow-up added — it&apos;s in the Follow-ups tab.</div>
+              ) : (
+                <FollowUpCell
+                  entry={editing}
+                  openFollowUp={openFollowUp || (() => {})}
+                  onChanged={() => {
+                    setFollowUpAdded(true);
+                    onEntriesChanged?.();
+                  }}
+                  setNotice={setNotice}
+                />
+              )}
+            </div>
           )}
           {isGenuineKnockback && !editing && (
             <div className="field" style={{ gridColumn: '1 / -1' }}>
