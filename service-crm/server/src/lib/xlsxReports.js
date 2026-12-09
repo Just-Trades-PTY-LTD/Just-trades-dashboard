@@ -570,3 +570,96 @@ export function buildReviewsWorkbook(data, records, filters, lookups) {
 
   return wb;
 }
+
+// Marketing report workbook (Admin only): leads by marketing category and
+// referral source (from the Calls report) and sales / conversion by
+// marketing category (from the Jobs & Sales report), for the same filters —
+// every figure is the same as in those two reports.
+export function buildMarketingWorkbook({ calls, tech }, filters, lookups) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Just Trades CRM';
+  wb.created = new Date();
+  const extra = [
+    `Trade: ${filterLabel(filters.tradeId, lookups.trades)}`,
+    `Job type: ${filterLabel(filters.jobTypeId, lookups.jobTypes)}`,
+    `Lead Source: ${filterLabel(filters.leadSourceId, lookups.leadSources)}`,
+  ];
+  const lines = filterSummaryLines({ from: filters.from, to: filters.to, extra });
+
+  const summary = wb.addWorksheet('Summary');
+  addTitleBlock(summary, 'Marketing Report — Summary', lines);
+  const c = calls.kpis;
+  const t = tech.company;
+  addKpiTable(summary, [
+    ['Leads', c.leadsCount],
+    ['Booked leads', c.bookedCount],
+    ['Booking rate', `${c.bookingRate}%`],
+    ['Sales (invoices)', t.sales],
+    ['Total sale value (ex GST)', money(t.totalSaleExGst), CURRENCY_FORMAT],
+    ['Conversion %', `${(t.bonusConversionRate ?? 0).toFixed(2)}%`],
+  ]);
+
+  const leads = wb.addWorksheet('Leads by Category');
+  addTitleBlock(leads, 'Marketing Report — Leads by Marketing Category', lines);
+  addDataTable(
+    leads,
+    [
+      { key: 'category', label: 'Marketing Category', width: 26 },
+      { key: 'leads', label: 'Total Leads' },
+      { key: 'booked', label: 'Booked Leads' },
+      { key: 'notBooked', label: 'Leads Not Booked' },
+      { key: 'leadToBookingPct', label: 'Lead-to-Booking %', value: (r) => `${r.leadToBookingPct}%` },
+    ],
+    [...calls.leadsByCategory.rows, calls.leadsByCategory.totals]
+  );
+
+  const sources = wb.addWorksheet('Leads by Source');
+  addTitleBlock(sources, 'Marketing Report — Leads by referral source', lines);
+  addDataTable(sources, [
+    { key: 'name', label: 'Referral source', width: 26 },
+    { key: 'Booked', label: 'Booked' },
+    { key: 'Not booked', label: 'Not booked' },
+  ], calls.bySourceStack);
+
+  const sales = wb.addWorksheet('Sales by Category');
+  addTitleBlock(sales, 'Marketing Report — Sales by Marketing Category', [...lines, 'Sales are dated by invoice date.']);
+  addDataTable(
+    sales,
+    [
+      { key: 'category', label: 'Marketing Category', width: 30 },
+      { key: 'sales', label: 'Sales (invoices)' },
+      { key: 'totalSalesValueExGst', label: 'Total Sales Value (ex GST)', value: (r) => money(r.totalSalesValueExGst), numFmt: CURRENCY_FORMAT, width: 20 },
+      {
+        key: 'averageInvoiceValue',
+        label: 'Average Invoice Value (ex GST)',
+        value: (r) => (r.averageInvoiceValue === null ? '—' : money(r.averageInvoiceValue)),
+        numFmt: CURRENCY_FORMAT,
+        width: 20,
+      },
+    ],
+    [...tech.salesByMarketingCategory.rows, tech.salesByMarketingCategory.totals]
+  );
+
+  const conversion = tech.marketingConversionByCategory;
+  if (conversion) {
+    const sheet = wb.addWorksheet('Conversion by Category');
+    addTitleBlock(sheet, 'Marketing Report — Marketing Conversion by Category', [
+      ...lines,
+      'Grouped by visit date. Conversion % = Sold Jobs ÷ Qualified Jobs.',
+      conversion.note,
+    ]);
+    addDataTable(
+      sheet,
+      [
+        { key: 'category', label: 'Marketing Category', width: 30 },
+        { key: 'totalJobs', label: 'Total Jobs' },
+        { key: 'qualifiedJobs', label: 'Qualified Jobs' },
+        { key: 'soldJobs', label: 'Sold Jobs' },
+        { key: 'adjustedKnockbacks', label: 'Adjusted Knockbacks', width: 20 },
+        { key: 'conversionRate', label: 'Conversion %', value: (r) => `${r.conversionRate}%` },
+      ],
+      [...conversion.rows, conversion.totals]
+    );
+  }
+  return wb;
+}

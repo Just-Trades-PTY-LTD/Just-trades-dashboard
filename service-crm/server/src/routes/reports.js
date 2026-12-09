@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { all, run } from '../db/index.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import {
   computeCallsReport,
   computeKnockbackReasonsReport,
@@ -10,7 +10,7 @@ import {
   drilldownTech,
   drilldownReviews,
 } from '../services/reports.js';
-import { buildCallsWorkbook, buildTechWorkbook, buildReviewsWorkbook } from '../lib/xlsxReports.js';
+import { buildCallsWorkbook, buildTechWorkbook, buildReviewsWorkbook, buildMarketingWorkbook } from '../lib/xlsxReports.js';
 import { listCalls } from './calls.js';
 import { listTechEntries } from './techSales.js';
 
@@ -28,7 +28,7 @@ async function sendWorkbook(res, workbook, filenamePrefix) {
 // A user's saved Reports page layout (each section's size/collapsed state)
 // is a pure display preference — scoped to req.user.id so one user's choices
 // can never affect another's, and stored separately from every CRM record.
-const REPORT_KEYS = ['calls', 'tech', 'reviews'];
+const REPORT_KEYS = ['calls', 'tech', 'reviews', 'marketing'];
 
 export function createReportsRouter() {
   const router = Router();
@@ -162,6 +162,20 @@ export function createReportsRouter() {
     const knockbackReasonsData = computeKnockbackReasonsReport(knockbackReasonsFilters);
     const wb = buildTechWorkbook(data, req.query, lookups, knockbackReasonsData, knockbackReasonsFilters);
     await sendWorkbook(res, wb, 'technician-sales-report');
+  });
+
+  // Marketing report (Admin only): the same Calls and Jobs & Sales figures
+  // for the same filters, so every number matches those two reports.
+  router.get('/marketing.xlsx', requireAdmin, async (req, res) => {
+    const calls = computeCallsReport(req.query);
+    const tech = computeTechReport(req.query);
+    const lookups = {
+      trades: idNameMap(all('SELECT id, name FROM trades')),
+      jobTypes: idNameMap(all('SELECT id, name FROM job_types')),
+      leadSources: idNameMap(all("SELECT id, name FROM list_items WHERE category = 'lead_source'")),
+    };
+    const wb = buildMarketingWorkbook({ calls, tech }, req.query, lookups);
+    await sendWorkbook(res, wb, 'marketing-report');
   });
 
   router.get('/reviews.xlsx', async (req, res) => {

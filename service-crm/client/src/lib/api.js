@@ -160,6 +160,7 @@ export const api = {
     knockbackReasons: (params) => request('GET', `/reports/tech/knockback-reasons${qs(params)}`),
     reviews: (params) => request('GET', `/reports/reviews${qs(params)}`),
     callsXlsxUrl: (params) => `/api/reports/calls.xlsx${qs(params)}`,
+    marketingXlsxUrl: (params) => `/api/reports/marketing.xlsx${qs(params)}`,
     techXlsxUrl: (params) => `/api/reports/tech.xlsx${qs(params)}`,
     reviewsXlsxUrl: (params) => `/api/reports/reviews.xlsx${qs(params)}`,
     callsDrilldown: (params) => request('GET', `/reports/calls/drilldown${qs(params)}`),
