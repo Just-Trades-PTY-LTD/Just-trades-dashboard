@@ -470,8 +470,19 @@ function computeLeadsByMarketingCategory(leads) {
 
 // The exact calls behind one Leads by Marketing Category figure. No
 // `category` means the Total row (every category combined).
+// Marketing Categories shown as one combined row in the Marketing report's
+// "value by source" table (their parts can still be expanded underneath).
+// Matched by Lead Source name. A drill-down for the group's name covers all
+// of its members.
+export const SOURCE_GROUPS = [{ name: 'Google, Online Enquiry & Webchat', members: ['Google', 'Online Enquiry', 'Webchat'] }];
+function categoryMatches(category) {
+  const group = SOURCE_GROUPS.find((g) => g.name === category);
+  return group ? (c) => group.members.includes(c) : (c) => c === category;
+}
+
 function pickLeadsByCategorySubset(leads, category, field) {
-  const list = category ? leads.filter((c) => marketingCategoryLabel(c.lead_source_name) === category) : leads;
+  const inCat = categoryMatches(category);
+  const list = category ? leads.filter((c) => inCat(marketingCategoryLabel(c.lead_source_name))) : leads;
   const label = category || 'All categories';
   const booked = list.filter((c) => c.booked === 'Yes');
   const notBooked = list.filter((c) => c.booked !== 'Yes');
@@ -1548,7 +1559,8 @@ function pickMarketingConversionSubset(jobsAll, salesAll, category, field) {
 
 function pickSalesByCategorySubset(salesAll, upsellsAll, category, field) {
   const tagged = salesWithMarketingCategory(salesAll, upsellsAll);
-  const inCategory = (list) => (category ? list.filter((x) => x.category === category) : list).map((x) => x.row);
+  const inCat = categoryMatches(category);
+  const inCategory = (list) => (category ? list.filter((x) => inCat(x.category)) : list).map((x) => x.row);
   const sales = inCategory(tagged.sales);
   const upsells = inCategory(tagged.upsells);
   const label = category || 'All categories';
@@ -2272,6 +2284,29 @@ export function computeMarketingInsights(filters = {}) {
       })
     )
     .sort((a, b) => b.saleValue - a.saleValue || b.leads - a.leads || a.category.localeCompare(b.category));
+  // Combined rows (SOURCE_GROUPS): one row for the group, its sources kept as
+  // `parts`. Only when at least two of its sources have figures here.
+  const groupedRows = [];
+  const usedInGroup = new Set();
+  SOURCE_GROUPS.forEach((g) => {
+    const parts = bySource.filter((r) => g.members.includes(r.category));
+    if (parts.length < 2) return;
+    const inGroup = (cat) => g.members.includes(cat);
+    const spends = parts.map((r) => r.spend).filter((v) => v !== null);
+    const row = sourceFigures(g.name, {
+      leads: leads.filter((c) => inGroup(leadCategory(c))),
+      sales: tagged.sales.filter((x) => inGroup(x.category)).map((x) => x.row),
+      upsells: tagged.upsells.filter((x) => inGroup(x.category)).map((x) => x.row),
+      spend: spends.length ? spends.reduce((a, b) => a + b, 0) : null,
+    });
+    row.parts = parts;
+    row.group = true;
+    parts.forEach((r) => usedInGroup.add(r.category));
+    groupedRows.push(row);
+  });
+  const bySourceGrouped = [...groupedRows, ...bySource.filter((r) => !usedInGroup.has(r.category))].sort(
+    (a, b) => b.saleValue - a.saleValue || b.leads - a.leads || a.category.localeCompare(b.category)
+  );
   const bySourceTotals = sourceFigures('Total', { leads, sales: salesAll, upsells: upsellsAll });
   // The Total row's cost figures cover only the sources with spend entered,
   // so free sources (Repeat customer, Word of Mouth…) never make the return
@@ -2383,7 +2418,7 @@ export function computeMarketingInsights(filters = {}) {
   const noSourceLeads = leads.filter((c) => !c.lead_source_id).length;
 
   return {
-    bySource: { rows: bySource, totals: bySourceTotals },
+    bySource: { rows: bySource, grouped: bySourceGrouped, totals: bySourceTotals },
     monthly,
     byTrade: { trades: trades.map((t) => ({ id: t.id, name: t.name })), rows: byTrade },
     byJobType,
