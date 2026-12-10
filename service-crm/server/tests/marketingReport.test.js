@@ -22,7 +22,7 @@ test('Marketing Excel export is Admin only and matches the Calls and Jobs & Sale
     assert.equal(res.status, 200);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(res.buffer);
-    assert.deepEqual(wb.worksheets.map((w) => w.name), ['Summary', 'Leads by Category', 'Leads by Source', 'Sales by Category', 'Conversion by Category', 'Value by Source', 'Month by Month', 'By Trade and Job Type']);
+    assert.deepEqual(wb.worksheets.map((w) => w.name), ['Summary', 'Leads by Category', 'Sales by Category', 'Conversion by Category', 'Value by Source', 'Month by Month', 'By Trade and Job Type']);
     const calls = (await server.request('GET', `/reports/calls?${q}`)).data.kpis;
     const techRep = (await server.request('GET', `/reports/tech?${q}`)).data.company;
     const values = {};

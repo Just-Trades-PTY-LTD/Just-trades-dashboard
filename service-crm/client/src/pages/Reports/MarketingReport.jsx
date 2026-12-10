@@ -5,7 +5,6 @@ import { useReportLayout } from '../../lib/reportLayout.js';
 import { useReportFilters } from '../../lib/useReportFilters.js';
 import { currentAdelaideWeek, DATE_RANGE_PRESETS, matchDateRangePreset, money } from '../../lib/dates.js';
 import { DateField, FilterSelect, DateRangePresetSelect } from '../../components/Fields.jsx';
-import { PieCardBody, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from '../../components/Charts.jsx';
 import AdjustableSection from '../../components/AdjustableSection.jsx';
 import DrilldownModal from '../../components/DrilldownModal.jsx';
 import { ValueBySourceTable, MonthlyTrend, SourceByTradeTable, JobTypesBySource, SpendEditor } from './MarketingInsights.jsx';
@@ -270,26 +269,6 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
             <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
               <CategoryTable data={data.calls.leadsByCategory} columns={LEADS_BY_CATEGORY_COLUMNS} onCell={(x) => openCalls('leadsByCategory', x)} />
             </div>
-          )}
-        </AdjustableSection>
-
-        <AdjustableSection id="bySourcePie" title="Leads by referral source" defaultSize="md" layout={layout}>
-          {(cfg) => <PieCardBody data={data.calls.bySourcePie} height={cfg.chartHeight} onSliceClick={(name) => openCalls('bySource', { category: name })} />}
-        </AdjustableSection>
-
-        <AdjustableSection id="bySourceStack" title="Leads by source — booked vs not" defaultSize="md" layout={layout}>
-          {(cfg) => (
-            <ResponsiveContainer width="100%" height={cfg.chartHeight}>
-              <BarChart data={data.calls.bySourceStack}>
-                <CartesianGrid stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="name" stroke="var(--ink-muted)" fontSize={11} interval={0} angle={-20} textAnchor="end" height={60} />
-                <YAxis allowDecimals={false} stroke="var(--ink-muted)" fontSize={12} />
-                <Tooltip cursor={{ fill: 'var(--surface-2)' }} />
-                <Legend />
-                <Bar dataKey="Booked" stackId="a" fill="var(--chart-green)" style={{ cursor: 'pointer' }} onClick={(e) => openCalls('bySourceStack', { category: e.name, segment: 'Booked' })} />
-                <Bar dataKey="Not booked" stackId="a" fill="var(--chart-orange)" style={{ cursor: 'pointer' }} onClick={(e) => openCalls('bySourceStack', { category: e.name, segment: 'Not booked' })} />
-              </BarChart>
-            </ResponsiveContainer>
           )}
         </AdjustableSection>
 
