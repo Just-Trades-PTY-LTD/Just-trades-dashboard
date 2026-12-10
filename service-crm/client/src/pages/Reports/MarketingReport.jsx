@@ -8,6 +8,7 @@ import { DateField, FilterSelect, DateRangePresetSelect } from '../../components
 import { PieCardBody, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from '../../components/Charts.jsx';
 import AdjustableSection from '../../components/AdjustableSection.jsx';
 import DrilldownModal from '../../components/DrilldownModal.jsx';
+import { ValueBySourceTable, MonthlyTrend, SourceByTradeTable, JobTypesBySource, SpendEditor } from './MarketingInsights.jsx';
 
 // Marketing report (Admin only). Where leads come from and how they turn into
 // sales, by Marketing Category and referral source. Every figure comes from
@@ -85,20 +86,21 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState('');
   const [drilldown, setDrilldown] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const layout = useReportLayout('marketing');
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
     setFailed('');
-    Promise.all([api.reports.calls(applied), api.reports.tech(applied)])
-      .then(([calls, tech]) => alive && setData({ calls, tech }))
+    Promise.all([api.reports.calls(applied), api.reports.tech(applied), api.reports.marketing(applied)])
+      .then(([calls, tech, insights]) => alive && setData({ calls, tech, insights }))
       .catch((err) => alive && setFailed(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [applied]);
+  }, [applied, reloadKey]);
 
   // Calls figures open the Calls drill-down; sales/conversion figures open
   // the Jobs & Sales drill-down — the same records those reports show.
@@ -109,6 +111,8 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
   if (!data || !layout.loaded) return <div className="empty-state">Loading…</div>;
   const c = data.calls.kpis;
   const t = data.tech.company;
+  const ins = data.insights;
+  const valuePerLead = ins.bySource.totals.valuePerLead;
   const cards = [
     ['Leads', c.leadsCount, () => openCalls('leads'), true],
     ['Booked leads', c.bookedCount, () => openCalls('booked')],
@@ -116,7 +120,23 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
     ['Sales (invoices)', t.sales, () => openTech('sales')],
     ['Total sale value (ex GST)', money(t.totalSaleExGst), () => openTech('totalSaleExGst'), true],
     ['Conversion %', `${(t.bonusConversionRate ?? 0).toFixed(2)}%`, null, true],
+    ['Value per lead', valuePerLead === null ? '—' : money(valuePerLead), null],
+    ...(ins.spend.applies
+      ? [
+          ['Marketing spend (ex GST)', ins.spend.total ? money(ins.spend.total) : '—', null],
+          ['Sales per $1 spent', ins.bySource.totals.returnPerDollar === null ? '—' : `$${ins.bySource.totals.returnPerDollar.toFixed(2)}`, null, true],
+        ]
+      : []),
+    ['Leads with no source', ins.noSourceLeads, ins.noSourceLeads ? () => openCalls('leadsByCategory', { category: 'Unassigned', field: 'leads' }) : null, false, ins.noSourceLeads > 0],
   ];
+  const cardTitle = (label, open) => {
+    if (label === 'Leads with no source') return open ? 'Leads with no Lead Source can’t be credited to any marketing. Click to see them and fix each one.' : 'Every lead has a Lead Source.';
+    if (label === 'Conversion %') return 'Qualified Jobs that became sales ÷ Qualified Jobs (see How these figures are worked out)';
+    if (label === 'Value per lead') return 'Sale value ÷ leads in this period';
+    if (label === 'Sales per $1 spent') return 'Sale value from the sources you entered spend for ÷ that spend (free sources like Repeat customer are left out)';
+    if (label.startsWith('Marketing spend')) return 'Spend entered under Marketing spend for this period (part months counted by their days)';
+    return `View the records behind ${label}`;
+  };
 
   return (
     <div data-testid="marketing-report">
@@ -167,19 +187,26 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
         Leads and bookings come from booked Lead calls (by call date), the same as the Calls report. Sales come from invoices (by invoice
         date) and conversion from jobs attended (by visit date), the same as the Jobs &amp; Sales report. Each sale and job is grouped by the
         Marketing Category of the booked Lead call for its original Job Number.
+        <br />
+        <br />
+        Value per lead = sale value ÷ leads in the same period. Leads and sales are counted in the same period rather than followed lead by
+        lead, so a lead late in one month can show as a sale the next. Spend is what you enter under Marketing spend (ex GST); a month&apos;s
+        amount is shared evenly over its days, so a range covering half a month counts half. Cost per lead = spend ÷ leads, cost per sale =
+        spend ÷ sales, and sales per $1 spent = sale value ÷ spend. In the Total row these use only the sources with spend entered, so free sources such as Repeat customer and Word of Mouth don&apos;t inflate them. Spend isn&apos;t recorded per trade or job type, so the cost figures are
+        hidden while a Trade or Job type filter is on.
       </details>
 
       <div style={{ marginBottom: 20 }}>
         <AdjustableSection id="kpis" title="Summary figures" defaultSize="md" layout={layout}>
           {(cfg) => (
             <div className="grid-cards kpi-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cfg.kpiMinCardWidth}px, 1fr))` }}>
-              {cards.map(([label, val, open, key]) => (
+              {cards.map(([label, val, open, key, warn]) => (
                 <div
                   key={label}
                   className={`panel${open ? ' clickable-stat' : ''}${key ? ' kpi-key' : ''}`}
-                  style={{ padding: '14px 16px' }}
+                  style={{ padding: '14px 16px', ...(warn ? { background: 'var(--warn-tint)', borderColor: 'var(--warn)' } : null) }}
                   onClick={open || undefined}
-                  title={open ? `View the records behind ${label}` : 'Qualified Jobs that became sales ÷ Qualified Jobs (see How these figures are worked out)'}
+                  title={cardTitle(label, open)}
                 >
                   <div className="kpi-val" style={key ? { fontSize: 26 } : undefined}>
                     {val}
@@ -193,6 +220,51 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
       </div>
 
       <div className="grid-charts">
+        <AdjustableSection id="valueBySource" title="Where the money comes from — value by source" defaultSize="lg" layout={layout}>
+          {(cfg) => (
+            <div>
+              {!ins.spend.applies && (
+                <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 8 }}>
+                  Cost figures are hidden while a Trade or Job type filter is on, because spend isn&apos;t recorded per trade or job type.
+                </div>
+              )}
+              {ins.spend.applies && !ins.spend.anyRecorded && (
+                <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 8 }}>
+                  Enter your monthly spend under Marketing spend (at the bottom) to see cost per lead, cost per sale and sales per $1 spent.
+                </div>
+              )}
+              <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
+                <ValueBySourceTable data={ins.bySource} spend={ins.spend} openCalls={openCalls} openTech={openTech} />
+              </div>
+            </div>
+          )}
+        </AdjustableSection>
+
+        <AdjustableSection id="monthlyTrend" title="Month by month by source" defaultSize="lg" layout={layout}>
+          {(cfg) => <MonthlyTrend monthly={ins.monthly} height={cfg.chartHeight} />}
+        </AdjustableSection>
+
+        <AdjustableSection id="sourceByTrade" title="Source by trade" defaultSize="lg" layout={layout}>
+          {(cfg) => (
+            <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
+              <SourceByTradeTable byTrade={ins.byTrade} openCalls={openCalls} openTech={openTech} />
+            </div>
+          )}
+        </AdjustableSection>
+
+        <AdjustableSection id="jobTypesBySource" title="Best job types by source" defaultSize="lg" layout={layout}>
+          {(cfg) => (
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 8 }}>
+                Leads use the trade and job type on the Lead call; sales use the trade and job type on the sale. Biggest sale value first.
+              </div>
+              <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
+                <JobTypesBySource byJobType={ins.byJobType} openCalls={openCalls} openTech={openTech} />
+              </div>
+            </div>
+          )}
+        </AdjustableSection>
+
         <AdjustableSection id="leadsByCategory" title="Leads by Marketing Category" defaultSize="lg" layout={layout}>
           {(cfg) => (
             <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
@@ -263,6 +335,12 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
             }
           </AdjustableSection>
         )}
+      </div>
+
+      <div style={{ marginTop: 20 }}>
+        <AdjustableSection id="marketingSpend" title="Marketing spend" defaultSize="lg" layout={layout}>
+          {() => <SpendEditor onSaved={() => setReloadKey((k) => k + 1)} />}
+        </AdjustableSection>
       </div>
 
       {drilldown && (

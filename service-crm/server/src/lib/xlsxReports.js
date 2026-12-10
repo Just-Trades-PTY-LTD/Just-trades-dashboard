@@ -575,7 +575,7 @@ export function buildReviewsWorkbook(data, records, filters, lookups) {
 // referral source (from the Calls report) and sales / conversion by
 // marketing category (from the Jobs & Sales report), for the same filters —
 // every figure is the same as in those two reports.
-export function buildMarketingWorkbook({ calls, tech }, filters, lookups) {
+export function buildMarketingWorkbook({ calls, tech, insights }, filters, lookups) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Just Trades CRM';
   wb.created = new Date();
@@ -661,5 +661,82 @@ export function buildMarketingWorkbook({ calls, tech }, filters, lookups) {
       [...conversion.rows, conversion.totals]
     );
   }
+
+  if (insights) addMarketingInsightSheets(wb, insights, lines);
   return wb;
+}
+
+const moneyOrDash = (v) => (v === null || v === undefined ? '—' : money(v));
+
+function addMarketingInsightSheets(wb, insights, lines) {
+  const spendNote = insights.spend.applies
+    ? 'Spend is each month’s entered amount (ex GST), shared evenly over its days for a part month.'
+    : 'Spend isn’t recorded per trade or job type, so cost figures are left out while a Trade or Job type filter is on.';
+  const value = wb.addWorksheet('Value by Source');
+  addTitleBlock(value, 'Marketing Report — Value by Source', [
+    ...lines,
+    'Leads by call date; sales by invoice date (counted in the same period, not followed lead by lead).',
+    spendNote,
+  ]);
+  addDataTable(
+    value,
+    [
+      { key: 'category', label: 'Marketing Category', width: 30 },
+      { key: 'spend', label: 'Spend (ex GST)', value: (r) => moneyOrDash(r.spend), numFmt: CURRENCY_FORMAT, width: 16 },
+      { key: 'leads', label: 'Leads' },
+      { key: 'booked', label: 'Booked' },
+      { key: 'bookingRate', label: 'Booking rate', value: (r) => `${r.bookingRate}%` },
+      { key: 'sales', label: 'Sales (invoices)' },
+      { key: 'saleValue', label: 'Sale value (ex GST)', value: (r) => money(r.saleValue), numFmt: CURRENCY_FORMAT, width: 18 },
+      { key: 'averageSale', label: 'Average sale', value: (r) => moneyOrDash(r.averageSale), numFmt: CURRENCY_FORMAT, width: 16 },
+      { key: 'valuePerLead', label: 'Value per lead', value: (r) => moneyOrDash(r.valuePerLead), numFmt: CURRENCY_FORMAT, width: 16 },
+      { key: 'costPerLead', label: 'Cost per lead', value: (r) => moneyOrDash(r.costPerLead), numFmt: CURRENCY_FORMAT, width: 16 },
+      { key: 'costPerSale', label: 'Cost per sale', value: (r) => moneyOrDash(r.costPerSale), numFmt: CURRENCY_FORMAT, width: 16 },
+      {
+        key: 'returnPerDollar',
+        label: 'Sales per $1 spent',
+        value: (r) => (r.returnPerDollar === null ? '—' : Math.round(r.returnPerDollar * 100) / 100),
+        numFmt: CURRENCY_FORMAT,
+        width: 18,
+      },
+    ],
+    [...insights.bySource.rows, insights.bySource.totals]
+  );
+
+  const monthly = wb.addWorksheet('Month by Month');
+  addTitleBlock(monthly, 'Marketing Report — Month by Month', [...lines, 'Leads by call date; sale value by invoice date.']);
+  const series = insights.monthly.series;
+  addDataTable(
+    monthly,
+    [
+      { key: 'month', label: 'Month', width: 12 },
+      { key: 'totalLeads', label: 'Leads' },
+      { key: 'totalValue', label: 'Sale value (ex GST)', value: (r) => money(r.totalValue), numFmt: CURRENCY_FORMAT, width: 18 },
+      ...(insights.spend.applies ? [{ key: 'spend', label: 'Spend (ex GST)', value: (r) => money(r.spend || 0), numFmt: CURRENCY_FORMAT, width: 16 }] : []),
+      ...series.map((name) => ({ key: `l:${name}`, label: `${name} — leads`, value: (r) => r.leads[name] || 0, width: 14 })),
+      ...series.map((name) => ({ key: `v:${name}`, label: `${name} — value`, value: (r) => money(r.value[name] || 0), numFmt: CURRENCY_FORMAT, width: 16 })),
+    ],
+    insights.monthly.rows
+  );
+
+  const jobTypes = wb.addWorksheet('By Trade and Job Type');
+  addTitleBlock(jobTypes, 'Marketing Report — Source by Trade and Job Type', [
+    ...lines,
+    'Leads use the trade and job type on the Lead call; sales use the trade and job type on the sale.',
+  ]);
+  addDataTable(
+    jobTypes,
+    [
+      { key: 'category', label: 'Marketing Category', width: 30 },
+      { key: 'trade', label: 'Trade', width: 16 },
+      { key: 'jobType', label: 'Job type', width: 24 },
+      { key: 'leads', label: 'Leads' },
+      { key: 'booked', label: 'Booked' },
+      { key: 'sales', label: 'Sales (invoices)' },
+      { key: 'saleValue', label: 'Sale value (ex GST)', value: (r) => money(r.saleValue), numFmt: CURRENCY_FORMAT, width: 18 },
+      { key: 'averageSale', label: 'Average sale', value: (r) => moneyOrDash(r.averageSale), numFmt: CURRENCY_FORMAT, width: 16 },
+      { key: 'valuePerLead', label: 'Value per lead', value: (r) => moneyOrDash(r.valuePerLead), numFmt: CURRENCY_FORMAT, width: 16 },
+    ],
+    insights.byJobType
+  );
 }

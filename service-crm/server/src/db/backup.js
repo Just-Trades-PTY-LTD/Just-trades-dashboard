@@ -28,6 +28,7 @@ export const BACKUP_TABLES = [
 // settings_activity: Settings & accounts Activity history — kept (not
 // cleared) when restoring an older backup that doesn't have it.
 // missing_entry_*: the Missing entries check's saved results and Not Required reviews.
+// marketing_spend*: Marketing report spend per Lead Source per month, and its history.
 export const OPTIONAL_BACKUP_TABLES = [
   'app_settings',
   'settings_activity',
@@ -35,6 +36,8 @@ export const OPTIONAL_BACKUP_TABLES = [
   'missing_entry_checks',
   'missing_entry_jobs',
   'missing_entry_reviews',
+  'marketing_spend',
+  'marketing_spend_log',
 ];
 
 export function buildBackupPayload() {

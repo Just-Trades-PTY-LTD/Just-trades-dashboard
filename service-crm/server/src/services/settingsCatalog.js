@@ -68,6 +68,7 @@ const LABELS = {
   call_backs: ['Call Back entry', 'Call Back entries'],
   pending_cancellations: ['Pending Cancellation', 'Pending Cancellations'],
   job_types: ['job type', 'job types'],
+  marketing_spend: ['month of marketing spend', 'months of marketing spend'],
 };
 
 /** How many records use an item: { total, text }. Job types belonging to a
