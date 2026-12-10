@@ -692,7 +692,12 @@ function addMarketingInsightSheets(wb, insights, lines) {
         width: 18,
       },
     ],
-    [...insights.bySource.rows, insights.bySource.totals]
+    [
+      ...(insights.bySource.grouped || insights.bySource.rows).flatMap((r) =>
+        r.parts ? [r, ...r.parts.map((part) => ({ ...part, category: `   – ${part.category}` }))] : [r]
+      ),
+      insights.bySource.totals,
+    ]
   );
 
   const monthly = wb.addWorksheet('Month by Month');

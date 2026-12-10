@@ -26,7 +26,15 @@ function Cell({ children, onClick, title }) {
 // Value by source: spend, leads, booking, sales, value per lead, cost per
 // lead/sale and sales per $1 spent, one row per Marketing Category.
 export function ValueBySourceTable({ data, spend, openCalls, openTech }) {
-  const rows = [...data.rows, data.totals];
+  const [open, setOpen] = useState({});
+  // Combined rows (e.g. Google, Online Enquiry & Webchat) come first-class in
+  // `grouped`; their sources can be shown underneath with the ▸ toggle.
+  const rows = [];
+  (data.grouped || data.rows).forEach((r) => {
+    rows.push(r);
+    if (r.parts && open[r.category]) r.parts.forEach((part) => rows.push({ ...part, _part: true }));
+  });
+  rows.push(data.totals);
   const showCost = spend.applies;
   return (
     <table className="data-table report-table">
@@ -51,9 +59,27 @@ export function ValueBySourceTable({ data, spend, openCalls, openTech }) {
           const isTotal = r === data.totals;
           const scope = isTotal ? {} : { category: r.category };
           const name = isTotal ? 'Total' : r.category;
+          const style = isTotal ? { fontWeight: 600 } : r._part ? { color: 'var(--ink-muted)', fontSize: '0.95em' } : undefined;
           return (
-            <tr key={isTotal ? '__total' : r.category} style={isTotal ? { fontWeight: 600 } : undefined}>
-              <td>{name}</td>
+            <tr key={isTotal ? '__total' : `${r._part ? 'part:' : ''}${r.category}`} style={style}>
+              <td>
+                {r.parts ? (
+                  <button
+                    type="button"
+                    className="link-button"
+                    style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}
+                    onClick={() => setOpen((o) => ({ ...o, [r.category]: !o[r.category] }))}
+                    aria-expanded={!!open[r.category]}
+                    title={open[r.category] ? 'Hide each source' : `Show ${r.parts.map((x) => x.category).join(', ')} separately`}
+                  >
+                    {open[r.category] ? '▾' : '▸'} {name}
+                  </button>
+                ) : r._part ? (
+                  <span style={{ paddingLeft: 18 }}>– {name}</span>
+                ) : (
+                  name
+                )}
+              </td>
               {showCost && <td>{dash(r.spend)}</td>}
               <Cell onClick={() => openCalls('leadsByCategory', { ...scope, field: 'leads' })} title={`View ${name} leads`}>
                 {r.leads}
