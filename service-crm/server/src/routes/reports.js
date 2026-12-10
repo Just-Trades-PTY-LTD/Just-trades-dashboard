@@ -6,12 +6,14 @@ import {
   computeKnockbackReasonsReport,
   computeTechReport,
   computeReviewsReport,
+  computeMarketingInsights,
   drilldownCalls,
   drilldownTech,
   drilldownReviews,
 } from '../services/reports.js';
 import { buildCallsWorkbook, buildTechWorkbook, buildReviewsWorkbook, buildMarketingWorkbook } from '../lib/xlsxReports.js';
 import { listCalls } from './calls.js';
+import { spendForMonth, saveSpendForMonth, SpendError } from '../services/marketingSpend.js';
 import { listTechEntries } from './techSales.js';
 
 function idNameMap(rows) {
@@ -174,8 +176,35 @@ export function createReportsRouter() {
       jobTypes: idNameMap(all('SELECT id, name FROM job_types')),
       leadSources: idNameMap(all("SELECT id, name FROM list_items WHERE category = 'lead_source'")),
     };
-    const wb = buildMarketingWorkbook({ calls, tech }, req.query, lookups);
+    const insights = computeMarketingInsights(req.query);
+    const wb = buildMarketingWorkbook({ calls, tech, insights }, req.query, lookups);
     await sendWorkbook(res, wb, 'marketing-report');
+  });
+
+  // Marketing insights: value, cost and return by source, month by month,
+  // and by trade / job type (Admin only, read-only).
+  router.get('/marketing', requireAdmin, (req, res) => {
+    res.json(computeMarketingInsights(req.query));
+  });
+
+  // Marketing spend per Lead Source per month (Admin only). Writes only the
+  // marketing_spend tables — never a call, job or sale.
+  router.get('/marketing/spend/:month', requireAdmin, (req, res) => {
+    try {
+      res.json(spendForMonth(req.params.month));
+    } catch (err) {
+      if (err instanceof SpendError) return res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+  router.put('/marketing/spend/:month', requireAdmin, (req, res) => {
+    try {
+      const changed = saveSpendForMonth(req.params.month, req.body?.amounts, req.user);
+      res.json({ changed, ...spendForMonth(req.params.month) });
+    } catch (err) {
+      if (err instanceof SpendError) return res.status(400).json({ error: err.message });
+      throw err;
+    }
   });
 
   router.get('/reviews.xlsx', async (req, res) => {

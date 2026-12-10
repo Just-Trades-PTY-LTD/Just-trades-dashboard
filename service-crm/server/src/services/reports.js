@@ -5,6 +5,7 @@ import { classifyRating } from '../lib/reviewRating.js';
 import { normKey, findOriginalJob } from './lookup.js';
 import { getLastEditedInfo } from '../lib/audit.js';
 import { cancellationAdjustments } from './pendingCancellation.js';
+import { spendInRange } from './marketingSpend.js';
 
 export function pct(a, b) {
   return b ? Math.round((a / b) * 100) : 0;
@@ -2173,4 +2174,220 @@ export function positiveReviewsByTechnicianName({ from, to, technicianId } = {})
     });
   });
   return counts;
+}
+
+// ---------------------------------------------------------------------------
+// Marketing insights (Reports → Marketing, Admin only) — where the money comes
+// from, by Marketing Category (Lead Source). Read-only. Built only from this
+// file's own populations so every figure matches the other reports:
+// - Leads / Booked: the Calls report's Lead calls (call date, same filters).
+// - Sales / Sale value: the Jobs & Sales report's sales and upsells (invoice
+//   date, same filters), each credited by marketingAttribution() exactly as
+//   Sales by Marketing Category is.
+// - Spend: marketing_spend, each month shared evenly over its days so a part
+//   month counts its part. Spend isn't recorded per trade or job type, so
+//   cost figures are left out while a Trade or Job type filter is on.
+// Leads and sales are counted in the same period, not followed lead by lead:
+// a lead in one month can become a sale the next.
+// ---------------------------------------------------------------------------
+const OTHER_SOURCES = 'Other sources';
+const TREND_SERIES_LIMIT = 7;
+
+function monthsBetween(first, last) {
+  const out = [];
+  if (!first || !last || first > last) return out;
+  let [y, m] = first.split('-').map(Number);
+  const [ly, lm] = last.split('-').map(Number);
+  while (y < ly || (y === ly && m <= lm)) {
+    out.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+    if (out.length > 120) break;
+  }
+  return out;
+}
+
+function sourceFigures(category, { leads = [], sales = [], upsells = [], spend = null }) {
+  const booked = leads.filter((c) => c.booked === 'Yes').length;
+  const invoiceValue = sales.reduce((sum, x) => sum + num(x.sale_value_ex_gst), 0);
+  const saleValue = invoiceValue + upsells.reduce((sum, x) => sum + num(x.sale_value_ex_gst), 0);
+  const hasSpend = spend !== null && spend !== undefined;
+  return {
+    category,
+    leads: leads.length,
+    booked,
+    bookingRate: pct(booked, leads.length),
+    sales: sales.length,
+    saleValue,
+    averageSale: sales.length ? invoiceValue / sales.length : null,
+    valuePerLead: leads.length ? saleValue / leads.length : null,
+    spend: hasSpend ? spend : null,
+    costPerLead: hasSpend && leads.length ? spend / leads.length : null,
+    costPerSale: hasSpend && sales.length ? spend / sales.length : null,
+    returnPerDollar: hasSpend && spend > 0 ? saleValue / spend : null,
+  };
+}
+
+export function computeMarketingInsights(filters = {}) {
+  const { from, to, tradeId, jobTypeId, leadSourceId } = filters;
+  const leads = fetchCallsRaw(filters).filter((c) => c.call_type === 'Lead');
+  const { salesAll, upsellsAll } = fetchTechRaw(filters);
+  const attribution = marketingAttribution();
+  const tagged = salesWithMarketingCategory(salesAll, upsellsAll, attribution);
+  const leadCategory = (c) => marketingCategoryLabel(c.lead_source_name);
+
+  // Spend, by Lead Source name (= its Marketing Category).
+  const spendApplies = !tradeId && !jobTypeId;
+  const sourceNames = new Map(all("SELECT id, name FROM list_items WHERE category = 'lead_source'").map((r) => [r.id, r.name]));
+  const spendWanted = (id) => !leadSourceId || (leadSourceId !== 'unassigned' && Number(leadSourceId) === id);
+  const spendRange = spendInRange(from, to);
+  const spendByCategory = new Map();
+  if (spendApplies) {
+    spendRange.byLeadSourceId.forEach((amount, id) => {
+      if (!spendWanted(id) || !sourceNames.has(id)) return;
+      const name = sourceNames.get(id);
+      spendByCategory.set(name, (spendByCategory.get(name) || 0) + amount);
+    });
+  }
+  const totalSpend = spendApplies ? [...spendByCategory.values()].reduce((a, b) => a + b, 0) : null;
+  const anySpendRecorded = spendRange.months.length > 0;
+
+  // 1. Value by source.
+  const categories = new Set([
+    ...leads.map(leadCategory),
+    ...tagged.sales.map((x) => x.category),
+    ...tagged.upsells.map((x) => x.category),
+    ...spendByCategory.keys(),
+  ]);
+  const bySource = [...categories]
+    .map((cat) =>
+      sourceFigures(cat, {
+        leads: leads.filter((c) => leadCategory(c) === cat),
+        sales: tagged.sales.filter((x) => x.category === cat).map((x) => x.row),
+        upsells: tagged.upsells.filter((x) => x.category === cat).map((x) => x.row),
+        spend: spendApplies ? spendByCategory.get(cat) ?? null : null,
+      })
+    )
+    .sort((a, b) => b.saleValue - a.saleValue || b.leads - a.leads || a.category.localeCompare(b.category));
+  const bySourceTotals = sourceFigures('Total', { leads, sales: salesAll, upsells: upsellsAll });
+  // The Total row's cost figures cover only the sources with spend entered,
+  // so free sources (Repeat customer, Word of Mouth…) never make the return
+  // look better than it is.
+  const paid = bySource.filter((r) => r.spend !== null);
+  if (spendApplies && paid.length) {
+    const paidLeads = paid.reduce((a, r) => a + r.leads, 0);
+    const paidSales = paid.reduce((a, r) => a + r.sales, 0);
+    const paidValue = paid.reduce((a, r) => a + r.saleValue, 0);
+    Object.assign(bySourceTotals, {
+      spend: totalSpend,
+      paidSaleValue: paidValue,
+      costPerLead: paidLeads ? totalSpend / paidLeads : null,
+      costPerSale: paidSales ? totalSpend / paidSales : null,
+      returnPerDollar: totalSpend > 0 ? paidValue / totalSpend : null,
+    });
+  }
+
+  // 2. Month by month.
+  const leadMonth = (c) => String(c.call_at || '').slice(0, 7);
+  const saleMonth = (r) => String(r.invoice_date || '').slice(0, 7);
+  const dataMonths = [...leads.map(leadMonth), ...salesAll.map(saleMonth), ...upsellsAll.map(saleMonth)].filter(Boolean).sort();
+  const firstMonth = from ? from.slice(0, 7) : dataMonths[0];
+  const lastMonth = to ? to.slice(0, 7) : dataMonths[dataMonths.length - 1];
+  const months = monthsBetween(firstMonth, lastMonth);
+  const ranked = bySource.filter((r) => r.leads || r.saleValue).map((r) => r.category);
+  const named = ranked.slice(0, TREND_SERIES_LIMIT);
+  const seriesOf = (cat) => (named.includes(cat) ? cat : OTHER_SOURCES);
+  const series = ranked.length > TREND_SERIES_LIMIT ? [...named, OTHER_SOURCES] : named;
+  const monthRows = new Map(
+    months.map((m) => [m, { month: m, leads: Object.fromEntries(series.map((s) => [s, 0])), value: Object.fromEntries(series.map((s) => [s, 0])), totalLeads: 0, totalValue: 0, spend: spendApplies ? 0 : null }])
+  );
+  leads.forEach((c) => {
+    const row = monthRows.get(leadMonth(c));
+    if (!row) return;
+    row.leads[seriesOf(leadCategory(c))] += 1;
+    row.totalLeads += 1;
+  });
+  const valueByMonthCategory = new Map();
+  [...tagged.sales, ...tagged.upsells].forEach((x) => {
+    const row = monthRows.get(saleMonth(x.row));
+    if (!row) return;
+    const v = num(x.row.sale_value_ex_gst);
+    row.value[seriesOf(x.category)] += v;
+    row.totalValue += v;
+    const k = `${row.month}\u0000${x.category}`;
+    valueByMonthCategory.set(k, (valueByMonthCategory.get(k) || 0) + v);
+  });
+  // Each month's spend, and the sale value of just the sources with spend
+  // that month (so sales per $1 spent leaves free sources out).
+  if (spendApplies) {
+    const paidCats = new Map();
+    spendRange.months.forEach((sm) => {
+      const row = monthRows.get(sm.month);
+      if (!row || !spendWanted(sm.leadSourceId) || !sourceNames.has(sm.leadSourceId)) return;
+      row.spend += sm.amount;
+      if (!paidCats.has(sm.month)) paidCats.set(sm.month, new Set());
+      paidCats.get(sm.month).add(sourceNames.get(sm.leadSourceId));
+    });
+    monthRows.forEach((row) => {
+      const cats = paidCats.get(row.month);
+      row.paidValue = cats ? [...cats].reduce((a, c) => a + (valueByMonthCategory.get(`${row.month}\u0000${c}`) || 0), 0) : 0;
+    });
+  }
+  const monthly = { series, rows: [...monthRows.values()] };
+
+  // 3. By trade and job type.
+  const trades = all('SELECT id, name FROM trades ORDER BY sort_order, name');
+  const jobTypeNames = new Map(all('SELECT id, name FROM job_types').map((r) => [r.id, r.name]));
+  const tradeNames = new Map(trades.map((t) => [t.id, t.name]));
+  const comboKey = (cat, tId, jtId) => `${cat}\u0000${tId || ''}\u0000${jtId || ''}`;
+  const combos = new Map();
+  const combo = (cat, tId, jtId) => {
+    const k = comboKey(cat, tId, jtId);
+    if (!combos.has(k)) combos.set(k, { category: cat, tradeId: tId || null, jobTypeId: jtId || null, leads: [], sales: [], upsells: [] });
+    return combos.get(k);
+  };
+  leads.forEach((c) => combo(leadCategory(c), c.trade_id, c.job_type_id).leads.push(c));
+  tagged.sales.forEach((x) => combo(x.category, x.row.trade_id, x.row.job_type_id).sales.push(x.row));
+  tagged.upsells.forEach((x) => combo(x.category, x.row.trade_id, x.row.job_type_id).upsells.push(x.row));
+  const byJobType = [...combos.values()]
+    .map((g) => {
+      const f = sourceFigures(g.category, g);
+      return {
+        category: f.category,
+        tradeId: g.tradeId,
+        trade: g.tradeId ? tradeNames.get(g.tradeId) || 'Unknown trade' : 'Not specified',
+        jobTypeId: g.jobTypeId,
+        jobType: g.jobTypeId ? jobTypeNames.get(g.jobTypeId) || 'Unknown job type' : 'Not specified',
+        leads: f.leads,
+        booked: f.booked,
+        sales: f.sales,
+        saleValue: f.saleValue,
+        averageSale: f.averageSale,
+        valuePerLead: f.valuePerLead,
+      };
+    })
+    .sort((a, b) => b.saleValue - a.saleValue || b.leads - a.leads);
+  const byTrade = bySource.map((r) => {
+    const cells = {};
+    trades.forEach((t) => {
+      const rows = byJobType.filter((x) => x.category === r.category && x.tradeId === t.id);
+      cells[t.id] = { leads: rows.reduce((s, x) => s + x.leads, 0), sales: rows.reduce((s, x) => s + x.sales, 0), saleValue: rows.reduce((s, x) => s + x.saleValue, 0) };
+    });
+    return { category: r.category, cells };
+  });
+
+  // 4. Leads with no Lead Source (they can't be credited to any marketing).
+  const noSourceLeads = leads.filter((c) => !c.lead_source_id).length;
+
+  return {
+    bySource: { rows: bySource, totals: bySourceTotals },
+    monthly,
+    byTrade: { trades: trades.map((t) => ({ id: t.id, name: t.name })), rows: byTrade },
+    byJobType,
+    noSourceLeads,
+    spend: { applies: spendApplies, total: totalSpend, anyRecorded: anySpendRecorded },
+  };
 }

@@ -503,3 +503,33 @@ CREATE TABLE IF NOT EXISTS missing_entry_reviews (
   reopened_at TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS missing_entry_reviews_open ON missing_entry_reviews (job_number) WHERE reopened_at IS NULL;
+
+-- Marketing spend (Admin only, Reports → Marketing). One amount per Lead
+-- Source per month (month = 'YYYY-MM'), ex GST like every sale figure, so the
+-- Marketing report can show cost per lead, cost per sale and return on spend.
+-- Additive only: nothing else reads or changes these rows. A Lead Source with
+-- spend counts as in use, so it can be hidden but not deleted.
+CREATE TABLE IF NOT EXISTS marketing_spend (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  month TEXT NOT NULL,
+  lead_source_id INTEGER NOT NULL REFERENCES list_items(id),
+  amount_ex_gst REAL NOT NULL DEFAULT 0,
+  updated_by_user_id INTEGER REFERENCES users(id),
+  updated_by_name TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (month, lead_source_id)
+);
+
+-- Every change to marketing_spend (append-only history). Keeps the names at
+-- the time, with no links, so it never blocks removing anything.
+CREATE TABLE IF NOT EXISTS marketing_spend_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  month TEXT NOT NULL,
+  lead_source_id INTEGER,
+  lead_source_name TEXT NOT NULL DEFAULT '',
+  old_amount REAL,
+  new_amount REAL,
+  changed_by_user_id INTEGER,
+  changed_by_name TEXT NOT NULL DEFAULT '',
+  changed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
