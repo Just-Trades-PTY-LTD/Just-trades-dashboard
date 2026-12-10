@@ -613,14 +613,6 @@ export function buildMarketingWorkbook({ calls, tech, insights }, filters, looku
     [...calls.leadsByCategory.rows, calls.leadsByCategory.totals]
   );
 
-  const sources = wb.addWorksheet('Leads by Source');
-  addTitleBlock(sources, 'Marketing Report — Leads by referral source', lines);
-  addDataTable(sources, [
-    { key: 'name', label: 'Referral source', width: 26 },
-    { key: 'Booked', label: 'Booked' },
-    { key: 'Not booked', label: 'Not booked' },
-  ], calls.bySourceStack);
-
   const sales = wb.addWorksheet('Sales by Category');
   addTitleBlock(sales, 'Marketing Report — Sales by Marketing Category', [...lines, 'Sales are dated by invoice date.']);
   addDataTable(
