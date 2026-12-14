@@ -42,7 +42,7 @@ const CONVERSION_BY_CATEGORY_COLUMNS = [
   ['conversionRate', 'Conversion %', (r) => (r.qualifiedJobs ? `${r.conversionRate}%` : '—')],
 ];
 
-function CategoryTable({ data, columns, onCell, firstLabel = 'Marketing Category', extraRows = [] }) {
+function CategoryTable({ data, columns, onCell, firstLabel = 'Marketing Category' }) {
   const rows = [...data.rows, data.totals];
   return (
     <table className="data-table report-table">
@@ -73,17 +73,6 @@ function CategoryTable({ data, columns, onCell, firstLabel = 'Marketing Category
             </tr>
           );
         })}
-        {extraRows.map((x) => (
-          <tr key={x.label} style={x.bold ? { fontWeight: 600 } : { color: 'var(--ink-muted)' }}>
-            <td>{x.label}</td>
-            <td className="clickable-stat" onClick={x.onClick} title={x.title}>
-              {x.value}
-            </td>
-            <td colSpan={columns.length - 1} style={{ fontSize: 12 }}>
-              {x.note}
-            </td>
-          </tr>
-        ))}
       </tbody>
     </table>
   );
@@ -124,8 +113,6 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
   const ins = data.insights;
   const valuePerLead = ins.bySource.totals.valuePerLead;
   const cards = [
-    ['Total contacts', c.total, () => openCalls('total'), false],
-    ['Contacts that weren’t leads', c.total - c.leadsCount, () => openCalls('nonLeads'), false],
     ['Leads', c.leadsCount, () => openCalls('leads'), true],
     ['Booked leads', c.bookedCount, () => openCalls('booked')],
     ['Booking rate', `${c.bookingRate}%`, () => openCalls('bookingRate'), true],
@@ -144,8 +131,6 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
   const cardTitle = (label, open) => {
     if (label === 'Leads with no source') return open ? 'Leads with no Lead Source can’t be credited to any marketing. Click to see them and fix each one.' : 'Every lead has a Lead Source.';
     if (label === 'Conversion %') return 'Qualified Jobs that became sales ÷ Qualified Jobs (see How these figures are worked out)';
-    if (label === 'Total contacts') return 'Every call, text, email and other contact in this period (leads and non-leads), the same as the Calls report. Click to see them.';
-    if (label === 'Contacts that weren’t leads') return 'Not lead, Cancellation, Call back and Quote approved contacts. Booking rate and conversion are based on leads only. Click to see them.';
     if (label === 'Value per lead') return 'Sale value ÷ leads in this period';
     if (label === 'Sales per $1 spent') return 'Sale value from the sources you entered spend for ÷ that spend (free sources like Repeat customer are left out)';
     if (label.startsWith('Marketing spend')) return 'Spend entered under Marketing spend for this period (part months counted by their days)';
@@ -282,28 +267,7 @@ export default function MarketingReport({ jumpToJN, jumpToJobId }) {
         <AdjustableSection id="leadsByCategory" title="Leads by Marketing Category" defaultSize="lg" layout={layout}>
           {(cfg) => (
             <div className="table-scroll" style={cfg.tableMaxHeight ? { maxHeight: cfg.tableMaxHeight, overflowY: 'auto' } : undefined}>
-              <CategoryTable
-                data={data.calls.leadsByCategory}
-                columns={LEADS_BY_CATEGORY_COLUMNS}
-                onCell={(x) => openCalls('leadsByCategory', x)}
-                extraRows={[
-                  {
-                    label: 'Contacts that weren’t leads',
-                    value: c.total - c.leadsCount,
-                    onClick: () => openCalls('nonLeads'),
-                    title: 'View the contacts that weren’t leads',
-                    note: 'Not lead, Cancellation, Call back and Quote approved. No Lead Source, so not split by category.',
-                  },
-                  {
-                    label: 'Total contacts',
-                    value: c.total,
-                    onClick: () => openCalls('total'),
-                    title: 'View every contact',
-                    note: 'Leads + contacts that weren’t leads. Booking % uses leads only.',
-                    bold: true,
-                  },
-                ]}
-              />
+              <CategoryTable data={data.calls.leadsByCategory} columns={LEADS_BY_CATEGORY_COLUMNS} onCell={(x) => openCalls('leadsByCategory', x)} />
             </div>
           )}
         </AdjustableSection>
