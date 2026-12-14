@@ -32,7 +32,7 @@ test('Calls report shows contacts that weren’t leads alongside Total Contacts'
       summary[String(row.getCell(1).value)] = row.getCell(2).value;
     });
     assert.equal(summary['Total Contacts'], 3);
-    assert.equal(summary['Contacts that weren’t leads'], 2);
+    assert.equal(summary['Contacts that weren’t leads'], undefined, 'no separate card figure on the Summary sheet');
     const byCat = {};
     wb.getWorksheet('Leads by Category').eachRow((row) => {
       byCat[String(row.getCell(1).value)] = row.getCell(2).value;

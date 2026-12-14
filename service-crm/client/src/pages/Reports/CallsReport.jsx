@@ -13,7 +13,7 @@ import { CONTACT_METHOD_OPTIONS } from '../../lib/contactMethods.js';
 
 // Summary figures in labelled groups (same figures as before), the key ones larger.
 const CALL_KPI_GROUPS = [
-  { id: 'contacts', title: 'Contacts', metrics: ['total', 'nonLeads', 'inbound', 'outbound', 'textMessage', 'email', 'otherContact'] },
+  { id: 'contacts', title: 'Contacts', metrics: ['total', 'inbound', 'outbound', 'textMessage', 'email', 'otherContact'] },
   { id: 'leads', title: 'Leads & booking', metrics: ['leads', 'booked', 'bookingRate'] },
   { id: 'cancellations', title: 'Cancellations', metrics: ['newJobCancellations', 'cancellationRate', 'pendingCancellations'] },
   { id: 'other', title: 'Other', metrics: ['quotesApproved', 'callBackRequests'] },
@@ -112,8 +112,7 @@ export default function CallsReport({ jumpToJN, drilldown, setDrilldown }) {
   ];
 
   const kpiRows = [
-    ['Total Contacts', kpis.total, 'total', 'Every contact in this range: leads and contacts that weren’t leads'],
-    ['Contacts that weren’t leads', kpis.total - kpis.leadsCount, 'nonLeads', 'Not lead, Cancellation, Call back and Quote approved contacts. Booking rate still uses leads only'],
+    ['Total Contacts', kpis.total, 'total'],
     ['Inbound Calls', kpis.inboundCount, 'inbound'],
     ['Outbound Calls', kpis.outboundCount, 'outbound'],
     ['Text Messages', kpis.textMessageCount, 'textMessage'],
@@ -261,7 +260,7 @@ export default function CallsReport({ jumpToJN, drilldown, setDrilldown }) {
                           className={`panel clickable-stat${CALL_KEY_FIGURES.has(metric) ? ' kpi-key' : ''}`}
                           style={{ padding: '16px 18px' }}
                           onClick={() => openDrilldown(metric)}
-                          title={tip ? `${tip} — click to see them` : `View the records behind ${label}`}
+                          title={tip ? `${tip} — click to see the cancellations` : `View the records behind ${label}`}
                         >
                           <div className="kpi-val" style={CALL_KEY_FIGURES.has(metric) ? { fontSize: 26 } : undefined}>
                             {val}
