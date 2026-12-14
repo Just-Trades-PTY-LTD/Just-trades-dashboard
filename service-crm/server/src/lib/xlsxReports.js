@@ -591,6 +591,8 @@ export function buildMarketingWorkbook({ calls, tech, insights }, filters, looku
   const c = calls.kpis;
   const t = tech.company;
   addKpiTable(summary, [
+    ['Total contacts', c.total],
+    ['Contacts that weren’t leads', c.total - c.leadsCount],
     ['Leads', c.leadsCount],
     ['Booked leads', c.bookedCount],
     ['Booking rate', `${c.bookingRate}%`],
@@ -608,9 +610,14 @@ export function buildMarketingWorkbook({ calls, tech, insights }, filters, looku
       { key: 'leads', label: 'Total Leads' },
       { key: 'booked', label: 'Booked Leads' },
       { key: 'notBooked', label: 'Leads Not Booked' },
-      { key: 'leadToBookingPct', label: 'Lead-to-Booking %', value: (r) => `${r.leadToBookingPct}%` },
+      { key: 'leadToBookingPct', label: 'Lead-to-Booking %', value: (r) => (r.leadToBookingPct === null ? '' : `${r.leadToBookingPct}%`) },
     ],
-    [...calls.leadsByCategory.rows, calls.leadsByCategory.totals]
+    [
+      ...calls.leadsByCategory.rows,
+      calls.leadsByCategory.totals,
+      { category: 'Contacts that weren’t leads', leads: c.total - c.leadsCount, booked: '', notBooked: '', leadToBookingPct: null },
+      { category: 'Total contacts', leads: c.total, booked: '', notBooked: '', leadToBookingPct: null },
+    ]
   );
 
   const sales = wb.addWorksheet('Sales by Category');
