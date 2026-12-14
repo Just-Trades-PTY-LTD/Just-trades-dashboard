@@ -85,7 +85,6 @@ export function buildCallsWorkbook(data, filters, lookups) {
   addTitleBlock(summary, 'Calls Report — Summary', filterSummaryLines({ from: filters.from, to: filters.to, extra }));
   addKpiTable(summary, [
     ['Total Contacts', data.kpis.total],
-    ['Contacts that weren’t leads', data.kpis.total - data.kpis.leadsCount],
     ['Inbound Calls', data.kpis.inboundCount],
     ['Outbound Calls', data.kpis.outboundCount],
     ['Text Messages', data.kpis.textMessageCount],
