@@ -318,6 +318,8 @@ function pickCallsSubset(base, field) {
       return { rows: base.filter((c) => c.direction === 'Other / N/A'), label: 'Other / N/A' };
     case 'leads':
       return { rows: leads, label: 'Leads' };
+    case 'nonLeads':
+      return { rows: base.filter((c) => c.call_type !== 'Lead'), label: 'Contacts that weren’t leads' };
     case 'booked':
       return { rows: booked, label: 'Booked leads' };
     case 'bookingRate':
