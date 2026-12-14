@@ -85,6 +85,7 @@ export function buildCallsWorkbook(data, filters, lookups) {
   addTitleBlock(summary, 'Calls Report — Summary', filterSummaryLines({ from: filters.from, to: filters.to, extra }));
   addKpiTable(summary, [
     ['Total Contacts', data.kpis.total],
+    ['Contacts that weren’t leads', data.kpis.total - data.kpis.leadsCount],
     ['Inbound Calls', data.kpis.inboundCount],
     ['Outbound Calls', data.kpis.outboundCount],
     ['Text Messages', data.kpis.textMessageCount],
@@ -190,9 +191,14 @@ export function buildCallsWorkbook(data, filters, lookups) {
       { key: 'leads', label: 'Total Leads' },
       { key: 'booked', label: 'Booked Leads' },
       { key: 'notBooked', label: 'Leads Not Booked' },
-      { key: 'leadToBookingPct', label: 'Lead-to-Booking %', value: (r) => `${r.leadToBookingPct}%` },
+      { key: 'leadToBookingPct', label: 'Lead-to-Booking %', value: (r) => (r.leadToBookingPct === null ? '' : `${r.leadToBookingPct}%`) },
     ],
-    [...data.leadsByCategory.rows, data.leadsByCategory.totals]
+    [
+      ...data.leadsByCategory.rows,
+      data.leadsByCategory.totals,
+      { category: 'Contacts that weren’t leads', leads: data.kpis.total - data.kpis.leadsCount, booked: '', notBooked: '', leadToBookingPct: null },
+      { category: 'Total contacts', leads: data.kpis.total, booked: '', notBooked: '', leadToBookingPct: null },
+    ]
   );
 
   return wb;

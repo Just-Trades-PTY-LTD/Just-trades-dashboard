@@ -127,7 +127,11 @@ test('Leads by Marketing Category: booking only, future bookings are booked, tot
     const header = values.findIndex((r) => r[0] === 'Marketing Category');
     assert.deepEqual(values[header], ['Marketing Category', 'Total Leads', 'Booked Leads', 'Leads Not Booked', 'Lead-to-Booking %']);
     const body = values.slice(header + 1);
-    assert.deepEqual(body, [...s.rows, s.totals].map((r) => [r.category, r.leads, r.booked, r.notBooked, `${r.leadToBookingPct}%`]));
+    assert.deepEqual(body, [
+      ...[...s.rows, s.totals].map((r) => [r.category, r.leads, r.booked, r.notBooked, `${r.leadToBookingPct}%`]),
+      ['Contacts that weren’t leads', data.kpis.total - data.kpis.leadsCount, '', '', ''],
+      ['Total contacts', data.kpis.total, '', '', ''],
+    ]);
 
     assert.deepEqual(dump(), before, 'reading the report and exporting it changed nothing');
   } finally {
