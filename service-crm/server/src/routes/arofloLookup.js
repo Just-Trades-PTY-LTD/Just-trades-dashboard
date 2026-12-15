@@ -14,7 +14,7 @@ import {
   listTaskSchedules,
   countArofloCalls,
 } from '../aroflo/client.js';
-import { summarizeLabour, summarizeVisits, toLocalDateTime } from '../aroflo/activity.js';
+import { summarizeLabour, summarizeVisits, technicianCheck, toLocalDateTime } from '../aroflo/activity.js';
 import { analyzeTaskSuburb, addressSummary } from '../aroflo/suburbMatch.js';
 import { resolveTaskType } from '../aroflo/taskTypeMapping.js';
 import { findRecordedSaleForInvoice, invoiceKey } from '../services/lookup.js';
@@ -239,9 +239,11 @@ export function createArofloLookupRouter() {
       // never spent where nothing would show them. null for either means
       // AroFlo couldn't answer — never a reason to fail the lookup.
       let activity;
+      let techCheck;
       if (req.query.activity === '1') {
         const [labours, schedules] = await Promise.all([listTaskLabours(task.id), listTaskSchedules(businessUnit.id, task.id)]);
         activity = { labour: summarizeLabour(labours), visits: summarizeVisits(schedules) };
+        techCheck = technicianCheck(activity, all('SELECT id, name FROM technicians'));
       }
 
       const suburbAnswer = analyzeTaskSuburb({ location: detail.location && typeof detail.location === 'object' ? detail.location : null, locationText: asText(detail.locationText) });
@@ -289,6 +291,7 @@ export function createArofloLookupRouter() {
         })),
         scheduled: buildScheduled(detail),
         activity,
+        technicianCheck: techCheck,
       });
     } catch (err) {
       if (err instanceof ArofloNotConfiguredError) {
