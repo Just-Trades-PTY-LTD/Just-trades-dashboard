@@ -84,3 +84,24 @@ export function summarizeVisits(items) {
     .sort(byDateTime);
 }
 
+
+// Which CRM technicians AroFlo shows on this job (time logged or a visit
+// booked), for the "is this the right technician?" warning on the
+// Technician & Sales form. Same name rule as the Missing entries report: a
+// CRM technician's name must appear in full in the AroFlo name, and only
+// one may match. null when AroFlo gave no people, or none of them matched a
+// CRM technician — then there is nothing to check against and no warning.
+// Display only: never saved, never applied to a form field.
+export function technicianCheck(activity, techs) {
+  if (!activity) return null;
+  const norm = (v) => String(v ?? '').trim().toLowerCase();
+  const people = [...new Set([...(activity.labour || []), ...(activity.visits || [])].map((r) => r.technician).filter(Boolean))];
+  const candidates = techs.filter((t) => norm(t.name) && norm(t.name) !== 'unassigned');
+  const matched = new Map();
+  for (const name of people) {
+    const m = candidates.filter((t) => norm(name).includes(norm(t.name)));
+    if (m.length === 1) matched.set(m[0].id, m[0].name);
+  }
+  if (!matched.size) return null;
+  return { technicianIds: [...matched.keys()], technicianNames: [...matched.values()], arofloNames: people };
+}

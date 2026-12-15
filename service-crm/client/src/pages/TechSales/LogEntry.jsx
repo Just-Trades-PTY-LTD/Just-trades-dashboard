@@ -173,6 +173,22 @@ function ActivityTable({ title, rows, emptyText }) {
   );
 }
 
+// "Is this the right technician?" — a heads-up only, never blocks saving.
+// Shown when AroFlo has CRM technicians on this job (time logged or a visit
+// booked) and the one picked here isn't one of them. Nothing to compare
+// (AroFlo not reached, no people on the job, or none matching a CRM
+// technician) means no warning.
+function TechnicianCheckNote({ check, technicianId, options }) {
+  if (!check || !technicianId || !check.technicianIds?.length) return null;
+  if (check.technicianIds.some((id) => String(id) === String(technicianId))) return null;
+  const picked = options.find((o) => String(o.id) === String(technicianId))?.name || 'this technician';
+  return (
+    <div className="lookup-box lookup-missing" data-testid="technician-check">
+      ⚠ AroFlo shows {check.technicianNames.join(', ')} on this job, not {picked}. Check the technician before saving.
+    </div>
+  );
+}
+
 // AroFlo's logged time and booked visits: read-only reference behind a
 // collapsed link (collapsed by default), shown only when AroFlo returned
 // something. Nothing in here can change the form — staff still choose the
@@ -1535,13 +1551,16 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
             })()}
           </div>
           <DateField label="Visit date *" value={form.visitDate} onChange={(v) => patch({ visitDate: v })} invalid={invalidFields.has('visitDate')} />
-          <SelectField
-            label="Technician *"
-            value={form.technicianId}
-            onChange={(v) => patch({ technicianId: v })}
-            options={settings.activeTechniciansFor(form.technicianId)}
-            invalid={invalidFields.has('technicianId')}
-          />
+          <div className="field">
+            <SelectField
+              label="Technician *"
+              value={form.technicianId}
+              onChange={(v) => patch({ technicianId: v })}
+              options={settings.activeTechniciansFor(form.technicianId)}
+              invalid={invalidFields.has('technicianId')}
+            />
+            <TechnicianCheckNote check={arofloResult?.technicianCheck} technicianId={form.technicianId} options={settings.activeTechniciansFor(form.technicianId)} />
+          </div>
           <div className="field">
             <SuburbPicker value={form.suburb} onChange={(v) => patch({ suburb: v })} />
             {(!arofloResult?.suburb) && callLookup?.found && callLookup.suburb && form.suburb === callLookup.suburb && (
@@ -1676,13 +1695,16 @@ export default function LogEntry({ editing, onSaved, onCancelEdit, setNotice, ju
       {isCallBack && (
         <div className="grid-form" style={{ marginTop: 14 }}>
           <DateField label="Visit date *" value={form.visitDate} onChange={(v) => patch({ visitDate: v })} invalid={invalidFields.has('visitDate')} />
-          <SelectField
-            label="Attending technician *"
-            value={form.technicianId}
-            onChange={(v) => patch({ technicianId: v })}
-            options={settings.activeTechniciansFor(form.technicianId)}
-            invalid={invalidFields.has('technicianId')}
-          />
+          <div className="field">
+            <SelectField
+              label="Attending technician *"
+              value={form.technicianId}
+              onChange={(v) => patch({ technicianId: v })}
+              options={settings.activeTechniciansFor(form.technicianId)}
+              invalid={invalidFields.has('technicianId')}
+            />
+            <TechnicianCheckNote check={arofloResult?.technicianCheck} technicianId={form.technicianId} options={settings.activeTechniciansFor(form.technicianId)} />
+          </div>
           <div className="field">
             <SelectField
               label="Credited technician (original work) *"
